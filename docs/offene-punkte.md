@@ -3159,3 +3159,23 @@ dass Phase C bis zur Frist offen blieb und den nächsten Start verdrängte (`feh
 **Messen nach dem nächsten langen Lauf:** `SELECT date_trunc('hour', erstmals_am), endpunkt, count(DISTINCT
 betrieb_key), count(*) FROM core.tpapi_abruf WHERE erstmals_am > now() - interval '1 day' GROUP BY 1, 2 ORDER BY 1`
 und die Laufnotiz in `sync.lauf`. Erledigt sich von selbst, sobald der Rückstand null ist.
+
+## Aposto Schwetzingen: Personal geplant, aber seit 18.11.2026 kein Umsatz in LINA (26.11.2026)
+
+Gefunden über die Lückenprüfung in der Nachtmeldung von Lauf 214 („operativer Betrieb seit mehr als 8 Tagen ohne
+Umsatz"). Nachgemessen am 26.11.2026, betrieb_key 17:
+
+* **Umsatzbericht:** letzter Tag mit Umsatz 17.11.2026 (1.584,05 EUR netto), ab 18.11. jeden Tag 0,00 EUR — LINA
+  liefert die Zeilen weiter.
+* **Kassenjournal (TPAPI):** letzter Tag mit Buchungen 17.11.2026; die Tischbons (`journaltables`) führen noch Zeilen
+  bis 24.11.
+* **Personal (TPAPI):** jeden Tag eingeplant, 18.–25.11.2026 zwischen 12 und 97 Personenstunden (25.11.: 94,
+  1.506 EUR Lohnkosten der Planung).
+* **Ladenakte, Monatsübersicht November:** 1.273,45 EUR (Abruf 02.11.2026, nächster Abruf Anfang Dezember).
+* **FoodNotify:** letzte Bestellung 23.10.2026, an beiden Kostenstellen (11969 Bar, 11970 Küche).
+
+Das spricht für einen Betrieb, der arbeitet, aber nicht mehr über LINAs Kasse bucht — Kassenwechsel, Kasse ohne
+Übermittlung, oder Umbau mit Personal vor Ort. **Frage an den Fachbereich (Daniel):** Was ist in Schwetzingen seit
+dem 18.11. los? Ist es eine fremde Kasse, kommt der Umsatz über das Kassenblatt (`0141`, sichtbar Anfang Dezember in
+`mart.kassenblatt_stand`). Ist er geschlossen, gehört er nach `pflege/betrieb_schliessung.csv`. Bis dahin bleibt die
+Warnung in der Nachtmeldung stehen — zu Recht.
