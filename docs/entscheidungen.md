@@ -5491,3 +5491,16 @@ Auftrag Eugene: „alles umsetzen, fixen, … dass es heute Nacht gleich sauber 
 * **Nicht geändert:** die Bounti-Warnung (24 aktive Mitarbeitende ohne Standort — Pflege in Bounti, nicht im Code)
   und der Warenstamm von 10262 (HTTP 500 `NonUniqueResultException` bei FoodNotify — echte fehlende Daten; er wird in
   einigen Nächten zu Recht „endgültig").
+
+
+## 29.11.2026 — Zwei Warnungen, die nur Handarbeit verlangten (`0165`)
+
+Auftrag Eugene („ok“ auf den Vorschlag vom 27.11.).
+
+* **Neue LINA-Spalte „Rabattgrund“ in 92:** bekannt und optional statt Pflicht, nicht in core, solange sie leer ist.
+  In core aufnehmen erst beim ersten Wert — vorher gäbe es eine immer leere Spalte, deren Bedeutung niemand kennt.
+  Der erste Wert meldet sich einmal, nicht je Abruf.
+* **Yext-Einträge geschlossener Betriebe:** Die Nachtmeldung warnt nur noch, wenn ein verschwundener Eintrag zu
+  einem Betrieb gehört, der laut `mart.betrieb_status` **nicht** `geschlossen`, `inaktiv` oder `test` ist. Bis dahin
+  verlangte jede Schließung eine Migration (A_03 in `0162`), ohne dass etwas fehlte. Die Zuordnungen W_09/W_10
+  bleiben stehen: sie schaden nicht, und die Meldung nennt sie im Ok-Text.

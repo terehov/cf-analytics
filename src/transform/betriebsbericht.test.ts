@@ -337,6 +337,28 @@ describe('Umbenannte Spalte „Rechnung/Butschrift" → „Rechnung/Gutschrift" 
   })
 })
 
+describe('92: Rabattgrund (seit 27.11.2026)', () => {
+  test('leer oder fehlend zählt nicht, ein Wert zählt — sonst ändert die Spalte nichts an den Zeilen', () => {
+    const antwort = structuredClone(r92.betriebe[1]!.antwort) as any
+    const vorher = bt.rabattbericht(bt.berichtEntpacken(antwort))
+    expect(vorher.rabattgrundGefuellt).toBe(0)
+    // Die Spalte kommt dazu, überall leer: dieselben Zeilen, dieselben Köpfe.
+    antwort.tableHead[0].splice(1, 0, { id: 99, field: 'Rabattgrund', header: 'Rabattgrund', sortable: '' })
+    const zeilenObjekte = (antwort.table as Record<string, any>[])
+      .flatMap(t => Object.keys(t).filter(k => /^\d+$/.test(k)).map(k => t[k]))
+    for (const z of zeilenObjekte) z.Rabattgrund = { value: null }
+    const leer = bt.rabattbericht(bt.berichtEntpacken(antwort))
+    expect(leer.rabattgrundGefuellt).toBe(0)
+    expect(leer.zeilen).toEqual(vorher.zeilen)
+    expect(leer.koepfe).toEqual(vorher.koepfe)
+    // Ein Wert: gezählt, die Zeilen bleiben dieselben.
+    zeilenObjekte[1].Rabattgrund = { value: 'Reklamation' }
+    const gefuellt = bt.rabattbericht(bt.berichtEntpacken(antwort))
+    expect(gefuellt.rabattgrundGefuellt).toBe(1)
+    expect(gefuellt.zeilen).toEqual(vorher.zeilen)
+  })
+})
+
 describe('Schema je Bericht', () => {
   const e92 = endpunkt('getReport:92') as any
   const b = r92.betriebe[1]!.antwort as any
@@ -356,6 +378,16 @@ describe('Schema je Bericht', () => {
   test('ein Intervall, das LINA nicht kennt, fällt auf (LINA ignoriert es still)', () => {
     const r = betriebsberichtSchema(e92.felder, e92.dynamisch, 3).safeParse(b)
     expect(r.success).toBe(false)
+  })
+
+  test('„Rabattgrund" (seit 27.11.2026) ist bekannt, aber nicht Pflicht — mit und ohne Spalte besteht die Antwort', () => {
+    const mit = structuredClone(b)
+    mit.tableHead[0].splice(1, 0, { id: 99, field: 'Rabattgrund', header: 'Rabattgrund', sortable: '' })
+    expect(betriebsberichtSchema(e92.felder, e92.dynamisch, e92.intervall, e92.optional).safeParse(mit).success).toBe(true)
+    expect(betriebsberichtSchema(e92.felder, e92.dynamisch, e92.intervall, e92.optional).safeParse(b).success).toBe(true)
+    // Ohne die Liste wäre sie eine unbekannte Spalte — so stand es 325-mal bis 29.11.2026.
+    const r = betriebsberichtSchema(e92.felder, e92.dynamisch, e92.intervall).safeParse(mit)
+    expect(JSON.stringify(r.error?.issues ?? [])).toContain('unbekannte Spalte: Rabattgrund')
   })
 })
 

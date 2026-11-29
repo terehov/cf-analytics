@@ -53,6 +53,13 @@ export type Betriebsbericht = Endpunkt & {
   felder: readonly string[]
   /** Zusätzliche Felder, die erlaubt sind — die Steuersatzspalten wechseln je Betrieb. */
   dynamisch?: RegExp
+  /**
+   * Bekannte Felder, die eine Antwort tragen DARF, aber nicht muss (seit
+   * 29.11.2026): eine Spalte, die LINA nachträglich ergänzt hat. Pflicht wäre
+   * falsch — die Rohantworten davor tragen sie nicht, und ein Neuaufbau aus
+   * raw (Regel 4) meldete sonst jede als „Spalte fehlt".
+   */
+  optional: readonly string[]
   stufe: 'A' | 'B'
   /**
    * Rang beim Zurückladen der Historie (0126, Vorgabe Eugene 29.09.2026):
@@ -98,7 +105,7 @@ const SCHRITT: Record<Fensterklasse, Endpunkt['schrittweite']> = {
 
 type Eintrag = {
   bericht: number; klasse: Fensterklasse; intervall?: 3 | 8; stufe: 'A' | 'B'
-  zweck: string; felder: readonly string[]; dynamisch?: RegExp
+  zweck: string; felder: readonly string[]; dynamisch?: RegExp; optional?: readonly string[]
   tabellen: readonly string[]; aktiv?: boolean; hinweis?: string; laufenderMonat?: boolean
 }
 
@@ -123,6 +130,7 @@ function bb(e: Eintrag): Betriebsbericht {
     intervall,
     felder: e.felder,
     dynamisch: e.dynamisch,
+    optional: e.optional ?? [],
     stufe: e.stufe,
     historieRang: HISTORIE_RANG[e.bericht] ?? 3,
     tabellen: e.tabellen,
@@ -136,6 +144,15 @@ export const BETRIEBSBERICHTE: Betriebsbericht[] = [
     bericht: 92, klasse: 'T', stufe: 'A',
     zweck: 'Rabattbericht: Nachlass je Finanzweg (Hausbon/Rabatt) und Artikelname',
     felder: ['Rabatt', 'Artikel', 'Brutto', 'Netto', 'Anzahl'],
+    /*
+     * „Rabattgrund" führt LINA seit dem 27.11.2026 (erster Abruf mit der
+     * Spalte 04:00, Lauf 215). Bis 29.11.2026 in keiner von 11.579 Zeilen
+     * gefüllt. Nicht in core: es gibt nichts zu speichern. Sobald ein Wert
+     * kommt, meldet der Lader das EINMAL (sync.schema_abweichung, Hinweis
+     * „Rabattgrund gefüllt") — dann gehört die Spalte in core.rabatt_artikel_tag.
+     * Die Rohantworten tragen sie ohnehin.
+     */
+    optional: ['Rabattgrund'],
     tabellen: ['core.rabatt_artikel_tag'],
     hinweis: 'Artikel nur mit NAMEN, keine Nummer. Brutto/Netto sind der gewaehrte Nachlass '
            + '(negativ). Der Nachlass gilt fuer den ganzen Bon, nicht fuer den Artikel.',

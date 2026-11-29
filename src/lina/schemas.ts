@@ -195,6 +195,7 @@ export const BetriebsReportSchema = z.object({
  */
 export function betriebsberichtSchema(
   felder: readonly string[], dynamisch: RegExp | undefined, intervall: number,
+  optional: readonly string[] = [],
 ): z.ZodTypeAny {
   return BetriebsReportSchema.superRefine((d, ctx) => {
     const vorhanden = new Set(d.tableHead.flat().map(h => h.field))
@@ -205,7 +206,8 @@ export function betriebsberichtSchema(
         ctx.addIssue({ code: 'custom', path: ['tableHead'], message: `Spalte fehlt: ${f}` })
       }
     }
-    const erwartet = new Set(felder.flatMap(f => [...feldNamen(f)]))
+    // Optionale Felder (nachträglich ergänzt) sind bekannt, aber nicht Pflicht.
+    const erwartet = new Set([...felder, ...optional].flatMap(f => [...feldNamen(f)]))
     for (const f of vorhanden) {
       if (!erwartet.has(f) && !(dynamisch && dynamisch.test(f))) {
         ctx.addIssue({ code: 'custom', path: ['tableHead'], message: `unbekannte Spalte: ${f}` })
@@ -408,7 +410,7 @@ export function schemaFuer(key: string): z.ZodTypeAny | null {
   if (SCHEMATA[key]) return SCHEMATA[key]
   if (key.startsWith('getReport:')) {
     const b = betriebsbericht(key)
-    return b ? betriebsberichtSchema(b.felder, b.dynamisch, b.intervall) : BetriebsReportSchema
+    return b ? betriebsberichtSchema(b.felder, b.dynamisch, b.intervall, b.optional) : BetriebsReportSchema
   }
   return null
 }

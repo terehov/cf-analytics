@@ -493,6 +493,31 @@ export async function statusErheben(): Promise<Statusbericht> {
               && Number(yext?.antworten) === 0
               && Number(yext?.noten) === 0
 
+    /*
+     * VERWORFENE ENTITÄTEN GESCHLOSSENER BETRIEBE SIND ERWARTET (29.11.2026).
+     * Yext löscht den Eintrag eines geschlossenen Betriebs; die Analytics
+     * klammern ihn aus (0130). Bis hierher stand jeder solche Fall als Warnung
+     * in der Nachtmeldung — A_03 (Aposto Augsburg) bis 0162 von Hand
+     * entfernt, dann W_09/W_10 (Wilma Wunder Hannover und Recklinghausen,
+     * Läufe 214–217). Eine Warnung, die nach jeder Schließung Handarbeit
+     * verlangt, ohne dass etwas fehlt, liest bald niemand mehr. Gewarnt wird
+     * nur noch, wenn der Betrieb laut mart.betrieb_status NICHT geschlossen,
+     * inaktiv oder Test ist — dann fehlt wirklich etwas.
+     */
+    const verworfenAlle = yext?.verworfen ?? []
+    let verworfenOffen = verworfenAlle
+    let verworfenGeschlossen: string[] = []
+    if (verworfenAlle.length > 0) {
+      const zu = await query<{ fremd_id: string }>(
+        `SELECT f.fremd_id
+           FROM manual.betrieb_fremd_id f
+           JOIN mart.betrieb_status s USING (betrieb_key)
+          WHERE f.system = 'yext' AND f.fremd_id = ANY($1::text[])
+            AND s.status IN ('geschlossen', 'inaktiv', 'test')`, [verworfenAlle])
+      verworfenGeschlossen = zu.map(r => r.fremd_id)
+      verworfenOffen = verworfenAlle.filter(v => !verworfenGeschlossen.includes(v))
+    }
+
     if (yext?.alter_stunden == null) {
       p.push({
         name: 'yext', stufe: 'warnung',
@@ -528,18 +553,18 @@ export async function statusErheben(): Promise<Statusbericht> {
           fehler: yext.analytics_fehler,
         },
       })
-    } else if ((yext.verworfen ?? []).length > 0) {
+    } else if (verworfenOffen.length > 0) {
       // Die Analytics laufen, aber ohne diese Betriebe: Yext kennt ihre
-      // Entität nicht mehr. Meist geschlossen — das entscheidet ein Mensch.
+      // Entität nicht mehr, und der Betrieb gilt NICHT als geschlossen.
       p.push({
         name: 'yext', stufe: 'warnung',
-        meldung: `Yext kennt zugeordnete Entitäten nicht mehr: ${yext.verworfen!.join(', ')} `
+        meldung: `Yext kennt zugeordnete Entitäten laufender Betriebe nicht mehr: ${verworfenOffen.join(', ')} `
                + '— sie fehlen in Themen, Antworten, Noten und Sichtbarkeit',
         naechster_schritt:
           "SELECT f.fremd_id, b.name FROM manual.betrieb_fremd_id f JOIN core.betrieb b USING (betrieb_key) "
-          + `WHERE f.system = 'yext' AND f.fremd_id = ANY('{${yext.verworfen!.join(',')}}'); `
-          + '— geschlossen? Dann Status pflegen und die Zuordnung entfernen.',
-        werte: { verworfen: yext.verworfen },
+          + `WHERE f.system = 'yext' AND f.fremd_id = ANY('{${verworfenOffen.join(',')}}'); `
+          + '— geschlossen? Dann in pflege/betrieb_schliessung.csv eintragen; sonst in Yext nachsehen.',
+        werte: { verworfen: verworfenOffen, verworfen_geschlossen: verworfenGeschlossen },
       })
     } else if (leer) {
       // Der irrefuehrendste der drei Zustaende: frischer Zeitstempel neben
@@ -556,10 +581,14 @@ export async function statusErheben(): Promise<Statusbericht> {
     } else {
       p.push({
         name: 'yext', stufe: 'ok',
-        meldung: `Yext aktuell (vor ${yext.alter_stunden} h), Analytics gefüllt`,
+        meldung: `Yext aktuell (vor ${yext.alter_stunden} h), Analytics gefüllt`
+               + (verworfenGeschlossen.length > 0
+                  ? ` — ohne ${verworfenGeschlossen.length} geschlossene Betriebe (${verworfenGeschlossen.join(', ')})`
+                  : ''),
         werte: {
           alterStunden: yext.alter_stunden, themen: Number(yext.themen),
           antworten: Number(yext.antworten), noten: Number(yext.noten),
+          verworfen_geschlossen: verworfenGeschlossen,
         },
       })
     }

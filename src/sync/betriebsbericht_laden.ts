@@ -335,6 +335,16 @@ async function bonsummeAbweichungMelden(
     [key, JSON.stringify(erwartet), JSON.stringify(t)])
 }
 
+/** Eine Abweichung, die nur EINMAL je Endpunkt und Hinweis stehen soll — quittiert oder nicht. */
+async function abweichungEinmalMelden(c: PoolClient, key: string, erwartet: { hinweis: string }, tatsaechlich: unknown) {
+  await c.query(
+    `INSERT INTO sync.schema_abweichung (endpunkt, erwartet, tatsaechlich)
+     SELECT $1, $2::jsonb, $3::jsonb
+      WHERE NOT EXISTS (SELECT 1 FROM sync.schema_abweichung a
+                         WHERE a.endpunkt = $1 AND a.erwartet->>'hinweis' = $2::jsonb->>'hinweis')`,
+    [key, JSON.stringify(erwartet), JSON.stringify(tatsaechlich)])
+}
+
 async function abweichungMelden(c: PoolClient, key: string, erwartet: unknown, tatsaechlich: unknown) {
   await c.query(
     `INSERT INTO sync.schema_abweichung (endpunkt, erwartet, tatsaechlich) VALUES ($1, $2, $3)`,
@@ -492,7 +502,7 @@ export async function betriebsberichtSchreiben(c: PoolClient, k: Kontext): Promi
         `DELETE FROM core.rabatt_artikel_tag
           WHERE betrieb_key = $1 AND geschaeftstag BETWEEN $2::date AND $3::date`,
         [betriebKey, von, bis])
-      const { zeilen, koepfe } = bt.rabattbericht(h)
+      const { zeilen, koepfe, rabattgrundGefuellt } = bt.rabattbericht(h)
       geschrieben = await einfuegen(c, 'core.rabatt_artikel_tag',
         { betrieb_key: betriebKey, geschaeftstag: von, zeitraum_bis: bis, raw_id: rawId },
         [['zeile', 'integer'], ['gruppe', 'integer'], ['finanzweg_name', 'text'],
@@ -513,6 +523,17 @@ export async function betriebsberichtSchreiben(c: PoolClient, k: Kontext): Promi
       if (schief.length > 0) {
         await abweichungMelden(c, k.key, { hinweis: 'Summe der Artikelzeilen = Gruppenkopf' },
           { betrieb_key: betriebKey, von, bis, raw_id: rawId, gruppen: schief.slice(0, 10) })
+      }
+      /*
+       * „Rabattgrund" (seit 27.11.2026) wird nicht gespeichert, solange er leer
+       * ist. Der erste Wert ist das Signal, ihn in core aufzunehmen — EINMAL
+       * gemeldet, nicht je Abruf (sonst wären es wie bei der neuen Spalte rund
+       * 100 Zeilen je Nacht).
+       */
+      if (rabattgrundGefuellt > 0) {
+        await abweichungEinmalMelden(c, k.key,
+          { hinweis: 'Rabattgrund gefuellt — Spalte in core.rabatt_artikel_tag aufnehmen' },
+          { betrieb_key: betriebKey, von, bis, raw_id: rawId, zeilen: rabattgrundGefuellt })
       }
       /*
        * artikel_key ueber den Namen — nur gegen Artikel, die DIESER Betrieb im

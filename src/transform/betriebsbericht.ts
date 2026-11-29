@@ -176,6 +176,11 @@ export type RabattErgebnis = {
   /** Je Gruppe: was der Kopf sagt und was die Zeilen darunter ergeben. */
   koepfe: { gruppe: number; finanzwegName: string; kopfAnzahl: number | null; kopfBrutto: number | null;
             summeAnzahl: number; summeBrutto: number }[]
+  /**
+   * Zeilen, in denen „Rabattgrund" (seit 27.11.2026) einen Wert trägt. Bis
+   * 29.11.2026 keine; ab der ersten meldet der Lader, dass die Spalte in core gehört.
+   */
+  rabattgrundGefuellt: number
 }
 
 /**
@@ -199,9 +204,11 @@ export function rabattbericht(h: Huelle): RabattErgebnis {
   let gruppe = 0
   let aktuell: string | null = null
   let n = 0
+  let rabattgrundGefuellt = 0
   for (const b of h.bloecke) {
     for (const z of b.zeilen) {
       n++
+      if (text(feld(b, z, 'Rabattgrund')) !== null) rabattgrundGefuellt++
       const name = text(roh(z.Rabatt))
       const artikel = text(feld(b, z, 'Artikel'))
       const istKopf = artikel === null && (fett(z.Rabatt) || name !== aktuell)
@@ -225,7 +232,7 @@ export function rabattbericht(h: Huelle): RabattErgebnis {
       if (k) { k.summeAnzahl += zeile.anzahl ?? 0; k.summeBrutto += zeile.brutto ?? 0 }
     }
   }
-  return { zeilen, koepfe }
+  return { zeilen, koepfe, rabattgrundGefuellt }
 }
 
 // --------------------------------------------------------------------------

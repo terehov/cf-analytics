@@ -2912,3 +2912,13 @@ Token gar nicht trägt (19.11.2026: Bestellpositionen, Inventuren), und dann wä
 
 **Bericht 96, Bon-Summe:** `bonsummeAbweichungMelden()` schreibt eine Abweichung nur, wenn es für Betrieb und
 Fenster noch keine mit denselben beiden Summen (± 0,5 Cent) gibt — quittiert oder nicht.
+
+
+## Betriebsberichte: optionale Felder (`0165`, 29.11.2026)
+
+Ein Eintrag im Register kann neben `felder` (Pflicht) jetzt `optional` führen: Spalten, die LINA nachträglich ergänzt
+hat. Sie gelten als bekannt (keine „unbekannte Spalte“), fehlen darf sie trotzdem — sonst meldete ein Neuaufbau aus
+raw jede ältere Antwort als „Spalte fehlt“. Erster Fall: „Rabattgrund“ in 92. Der Lader zählt gefüllte Werte
+(`rabattbericht().rabattgrundGefuellt`) und schreibt beim ersten einmal die Abweichung „Rabattgrund gefuellt“
+(`abweichungEinmalMelden()` — je Endpunkt und Hinweis genau eine Zeile, quittiert oder nicht). Bis dahin bleibt die
+Spalte nur in raw.
