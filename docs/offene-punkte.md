@@ -3185,6 +3185,12 @@ Warnung in der Nachtmeldung stehen — zu Recht.
 * **Erste Nacht:** `SELECT * FROM mart.rezept_betrieb_stand;` — Erwartung `ok` bei allen vier Marken, `rezepte` in
   der Größenordnung von 13.265 / 1.972 / 1.992 / 965. Dazu `mart.quelle_zulauf` für `fn:betrieb_rezepte` und
   `core:rezept_betrieb`, und `mart.fn_zugang_stand` (Token oder Rückfall?).
+* **Erste Ladung in Produktion, 07.12.2026 (Lauf 226, von Hand gestartet):** alle vier Marken `ok`. Wilma Wunder
+  13.434 Rezepte (13.253 mit Betrieb, 181 ohne = Testbetriebe, 15 Betriebe), Enchilada 1.996 (21), Deutsche Konzepte
+  1.993 (10), Aposto 965 (6); `rezepte_nicht_in_rezeptliste` überall 0. **Befund:** 281 Rezepte des geschlossenen
+  Betriebs Wilma Wunder Hannover hängen an Kassen anderer Betriebe (Dresden u. a.) — wer „welche Rezepte hat Dresden"
+  nur nach Eigentümer beantwortet, verpasst einen Teil dessen, was Dresden verkauft. Ob die Hannover-Rezepte in die
+  verkaufenden Betriebe umgezogen werden sollen, ist eine Pflegefrage an Wilma Wunder (Laura).
 * **MCP-Katalogabzug aus Produktion** nach dem Deploy (`docs/metabase.md`); der Abzug im Commit kommt aus einem Klon.
 * **`updatedAt` ist ungeprüft.** Ist es das Änderungsdatum des Rezepts, könnte der 14-Tage-Umlauf (`0134`) nur
   geänderte Rezepte holen — messen, bevor es jemand als Datum weitergibt.
