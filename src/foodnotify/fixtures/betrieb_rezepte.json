@@ -1,0 +1,7 @@
+[
+  {"recipeId": 1123267, "title": "Aperol Spritz 0,2l", "restaurantId": 7846, "imagePath": null, "restaurantName": "Wilma Wunder Ballplatz Mainz", "ingredientCount": 3, "updatedAt": "2026-11-17T10:12:44+01:00"},
+  {"recipeId": 1123268, "title": "Waffel \"Heiße Kirsche\"", "restaurantId": 7846, "imagePath": null, "restaurantName": "Wilma Wunder Ballplatz Mainz", "ingredientCount": 6, "updatedAt": "2026-10-02T08:01:00+02:00"},
+  {"recipeId": 978510, "title": "Aperol Spritz 0,2l", "restaurantId": 7847, "imagePath": null, "restaurantName": "Wilma Wunder Düsseldorf GmbH", "ingredientCount": 3, "updatedAt": "2026-11-17T10:12:44+01:00"},
+  {"recipeId": 978529, "title": "BA_Waffelteig 1", "restaurantId": 7847, "imagePath": null, "restaurantName": "Wilma Wunder Düsseldorf GmbH", "ingredientCount": 0, "updatedAt": "2025-03-11T14:30:00+01:00"},
+  {"recipeId": 1400001, "title": "Testrezept", "restaurantId": 10947, "imagePath": null, "restaurantName": "AAA Testrestaurant Wilma Wunder", "ingredientCount": 1, "updatedAt": "2026-01-05T09:00:00+01:00"}
+]

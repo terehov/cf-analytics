@@ -2922,3 +2922,22 @@ raw jede ältere Antwort als „Spalte fehlt“. Erster Fall: „Rabattgrund“ 
 (`rabattbericht().rabattgrundGefuellt`) und schreibt beim ersten einmal die Abweichung „Rabattgrund gefuellt“
 (`abweichungEinmalMelden()` — je Endpunkt und Hinweis genau eine Zeile, quittiert oder nicht). Bis dahin bleibt die
 Spalte nur in raw.
+
+## FoodNotify: Rezepte je Betrieb (`fn:betrieb_rezepte`, `0166`, 07.12.2026)
+
+`/api/pos/mapping/{connectionId}/link-targets` liefert die ganze Rezeptliste eines Kontos mit Eigentümer
+(`restaurantId`), ohne Seiten, ohne Hülle — Wilma Wunder rund 3 MB in rund 11 s, deshalb `zeitgrenze: 'lang'`.
+
+* **Einreihen:** `betriebRezepteNachfuellen()` (`src/sync/nachfuellen.ts`), **ein Posten je Marke und Tag**, nach dem
+  Warenstamm, Tagesgeschäft (`nachladen = false`). Die Anbindung im Pfad ist beliebig (die Antwort ist dieselbe);
+  genommen wird die kleinste `connection_id` einer Anbindung mit Betrieb. Kein Markenschalter: alle Marken mit
+  Zugang (Entscheidung 07.12.2026).
+* **Zugang:** Token-Eintrag (`token: {}`), Rückfall auf die Sitzung wie bei den anderen (`0160`); der Eintrag steht
+  in `mart.fn_zugang_stand` (Markierung `TOKEN-ERGAENZUNG` in `0166`, Test `zugang.test.ts`).
+* **Form:** `src/foodnotify/betrieb_rezepte.ts` (Liste, `recipeId`/`restaurantId` ganzzahlig, keine doppelte ID) —
+  auf dem Token-Weg ein Ausfall, der den Rückfall auslöst. Der Schlüssel heißt **nicht** `fn:rezept_…`:
+  `fnStrukturFehler` leitet alles mit diesem Präfix an die Rezeptprüfung.
+* **Laden:** `src/foodnotify/laden.ts` ruft `core.rezept_betrieb_laden()`; ein Befund geht nach
+  `sync.schema_abweichung`. Die allgemeine „verdächtig"-Prüfung gilt für diesen Endpunkt nicht.
+* **Regel 10:** `sync.quelle` `fn:betrieb_rezepte` (Endpunkt) und `core:rezept_betrieb` (`zuletzt_gesehen_am`),
+  Prüfzeile in `mart.pruefung_uebersicht`. Tests: `src/foodnotify/betrieb_rezepte_db.test.ts` gegen die Attrappe.

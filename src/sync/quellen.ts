@@ -345,6 +345,15 @@ export const QUELLEN: readonly Quelle[] = [
       ? `Marken: ${posArtikelMarken().join(', ')} (POS_ARTIKEL_MARKEN). Je Anbindung: mart.pos_artikel_abdeckung.`
       : 'POS_ARTIKEL_MARKEN leer: Kassenartikel bewusst fuer keine Marke geholt.' },
   /*
+   * REZEPTE JE BETRIEB (0166). Ein Posten je Marke und Tag im Tagesgeschäft,
+   * ohne Schalter: erwartet, sobald Zugangsdaten da sind. Gemessen an
+   * sync.aufgabe (wird gefragt?) und an core:rezept_betrieb weiter unten
+   * (kommt an?). Je Marke: mart.rezept_betrieb_stand.
+   */
+  { quelle: 'fn:betrieb_rezepte', bezeichnung: 'Rezepte je Betrieb (wem gehoert ein Rezept)',
+    system: 'foodnotify', endpunkt: 'fn:betrieb_rezepte', kadenz_stunden: TAEGLICH,
+    bemerkung: 'Ein Abruf je Marke und Nacht (link-targets). Je Marke: mart.rezept_betrieb_stand.' },
+  /*
    * WARENSTAMM MIT LISTENPREIS (0157). Ein Posten je Kostenstelle und Tag im
    * Tagesgeschäft, `erwartet` am Schalter WARENSTAMM_MARKEN wie oben. Gemessen
    * an sync.aufgabe (wird gefragt?) und an core:ware_stand weiter unten (kommt
@@ -619,6 +628,14 @@ export const QUELLEN: readonly Quelle[] = [
     bemerkung: posArtikelMarken().length > 0
       ? 'Seit 0155 befuellt (fn:pos_artikel), gemessen an zuletzt_gesehen_am. Je Anbindung: mart.pos_artikel_abdeckung.'
       : 'POS_ARTIKEL_MARKEN leer: kein Zulauf erwartet.' },
+  /*
+   * Seit 0166 befüllt (fn:betrieb_rezepte über core.rezept_betrieb_laden()).
+   * Gemessen an zuletzt_gesehen_am: jedes Rezept einer erfolgreichen Antwort rückt nach.
+   */
+  { quelle: 'core:rezept_betrieb', bezeichnung: 'Rezept → Besitzer-Betrieb',
+    system: 'foodnotify', tabelle: { schema: 'core', name: 'rezept_betrieb', zeitspalte: 'zuletzt_gesehen_am' },
+    kadenz_stunden: TAEGLICH,
+    bemerkung: 'Seit 0166 befuellt (fn:betrieb_rezepte), gemessen an zuletzt_gesehen_am. Je Marke: mart.rezept_betrieb_stand.' },
   /*
    * ~~Kein Schreiber im Repo, 0 Zeilen~~ — seit 0157 schreibt fn:warenstamm
    * über core.warenstamm_laden(). Gemessen an zuletzt_gesehen_am: jedes

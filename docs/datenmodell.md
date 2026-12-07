@@ -2060,3 +2060,19 @@ aufgegeben; die Arbeitslisten schließen ihn aus. Lesbar über `mart.tpapi_fehlt
   einzelnen Ressource (Constraint `NOT VALID` wie in `0160`).
 * `mart.posten_aufgegeben.zustand = 'ueberholt'` ist eine Ableitung, kein gespeicherter Zustand: die Zeile steht
   weiter auf `ergebnis = 'aufgegeben'`.
+
+## Rezepte je Betrieb: `core.rezept_betrieb` (`0166`, 07.12.2026)
+
+* **`core.rezept_betrieb`** — Zustand, Schlüssel `(marke_key, rezept_fn_id)`: je Rezept der **Eigentümer**
+  (`restaurant_id`, `restaurant_name` aus FoodNotify), dazu `titel`, `zutaten_anzahl`, `fn_geaendert_am`
+  (`updatedAt`, ungeprüft), `erstmals_am`, `zuletzt_gesehen_am`, `geaendert_am` (rückt nur bei Besitzerwechsel oder
+  Wiederkehr), `fehlt_seit` (in einem vollständigen Abruf nicht mehr enthalten — nie gelöscht), `raw_id`.
+  Index `(marke_key, restaurant_id)`. **Kein Fremdschlüssel auf `core.rezept`**: die Liste kann Rezepte führen, die
+  die Rezeptliste (`0132`) noch nicht hat, und umgekehrt — sichtbar in `mart.rezept_betrieb_stand`.
+* **`core.rezept_betrieb_abruf`** — letzter geladener Abruf je Marke (Anbindung, Zeitpunkt, Zahl der Rezepte und
+  Betriebe). Ein älterer Rohsatz als der zuletzt geladene wird übersprungen.
+* **Der Lader steht in SQL** (`core.rezept_betrieb_laden(raw_id, abgerufen_am)`), `core.rezept_betrieb_neu_aufbauen()`
+  ist derselbe Weg über alle Rohsätze (Regel 4). Befunde (fremde Form, doppelte `recipeId`, leer bei vorhandenem
+  Bestand) ändern `core` nicht.
+* Der **Betrieb** wird nicht gespeichert, sondern in `mart.rezept_betrieb` über `core.kostenstelle.restaurant_id`
+  abgeleitet — nur, wo die `restaurant_id` genau einem Betrieb gehört (sonst `betrieb uneindeutig`).

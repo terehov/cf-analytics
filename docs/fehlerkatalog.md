@@ -6045,3 +6045,19 @@ einer Kostenstelle").
 **Allgemeine Lehre.** Wer eine Sperre lockert, muss nachsehen, was sie bisher verdeckt hat. Und: ein Zähler „n in
 Folge" muss Wiederholungen derselben Sache von verschiedenen Sachen unterscheiden — sonst zählt er die eigene
 Wiedervorlage.
+
+## Der Katalog sagte „kein Betriebsbezug" und „nur Wilma Wunder" — beides falsch (07.12.2026)
+
+**Symptom.** Laura fragte über den MCP-Zugang nach den Rezepten je Betrieb. Ihr Claude antwortete, Rezepte ließen
+sich keinem Betrieb zuordnen; an anderer Stelle hieß es, die Kassenzuordnung gebe es nur für Wilma Wunder.
+
+**Ursache.** Zwei Kommentare (`mart.rezept_position`, `mart.rezept_stueckliste`) und ihre Körnung in `mcp.sicht`
+sagten „je Marke, nicht je Betrieb" — geschrieben am 15.10.2026, als `link-targets` noch unbekannt war, und nie
+nachgezogen, als am 18.11.2026 `restaurantId` darin auftauchte. Sieben Kommentare und Fallstricke sagten „vorerst nur
+Wilma Wunder", obwohl `POS_ARTIKEL_MARKEN` und `WARENSTAMM_MARKEN` seit 20.11.2026 alle vier Marken führen. Der
+Schalter wurde umgelegt, der Katalog nicht. Keiner der Fallstricke verwies auf die Sicht, die die Frage beantwortet.
+
+**Was es künftig verhindert.** `0166` berichtigt alle Stellen und lädt den Betriebsbezug. Allgemein: **wer einen
+Schalter oder eine Einschränkung aufhebt, sucht im Katalog nach dem Satz, der sie beschreibt**
+(`grep -r "vorerst nur" migrations/` und `mcp.sicht`, `mcp.fallstrick`). Ein Hinweis „geht nicht" ohne die
+Gegenfrage „womit dann?" schickt jedes Modell in eine Sackgasse.

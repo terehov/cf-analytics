@@ -16,6 +16,7 @@
 import { rezeptStrukturFehler } from './rezept'
 import { posArtikelStrukturFehler } from './pos_artikel'
 import { warenstammStrukturFehler } from './warenstamm'
+import { betriebRezepteStrukturFehler } from './betrieb_rezepte'
 
 export function fnStrukturFehler(epKey: string, daten: unknown): string | null {
   if (epKey.startsWith('fn:rezept')) return rezeptStrukturFehler(epKey, daten)
@@ -25,5 +26,7 @@ export function fnStrukturFehler(epKey: string, daten: unknown): string | null {
   // Warenstamm (0157): ein umbenanntes unitPrice sähe sonst aus wie „alle
   // Preise entfallen", eine fremde Hülle wie „das Sortiment ist gestrichen".
   if (epKey === 'fn:warenstamm') return warenstammStrukturFehler(daten)
+  // Rezepte je Betrieb (0166): eine fremde Form sähe sonst aus wie „alle Rezepte fehlen seit heute".
+  if (epKey === 'fn:betrieb_rezepte') return betriebRezepteStrukturFehler(daten)
   return null
 }

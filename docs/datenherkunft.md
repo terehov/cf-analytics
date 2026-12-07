@@ -1017,7 +1017,8 @@ Zahl hängt deshalb nicht am Zugang** — nachprüfbar ist es trotzdem: `raw.api
 ## FoodNotify: Rezepturen (seit `0132`, 15.10.2026)
 
 **Quelle:** `/api/recipes?page=N` (Liste), `/api/recipes/{id}` (Kopf), `/ingredients`, `/meta` —
-je Marke ein FoodNotify-Mandant, also **Rezepte je Marke, nicht je Betrieb**. Geholt im Nachtlauf
+je Marke ein FoodNotify-Mandant, ~~also **Rezepte je Marke, nicht je Betrieb**~~ — **jedes Rezept gehört genau
+einem Betrieb** (seit `0166` geladen, Abschnitt „Rezepte je Betrieb" unten). Geholt im Nachtlauf
 (`importer.md`, „Rezepturen"), Rohantwort in `raw.api_antwort` (`quelle = 'foodnotify'`, Marke in
 `parameter->>'markeKey'`), dann `core.rezept` / `core.zutat`, ausgewertet in
 `mart.rezept_position`, `mart.artikel_in_rezept`, `mart.rezept_stand`,
@@ -1042,12 +1043,12 @@ der 7.452 Positionen — also 91,5 % der Positionen mit Nummer treffen den Einka
 
 **Was die Zahlen nicht sagen:**
 
-* **Kein Betriebsbezug** am Rezept selbst. Welcher Betrieb ein Rezept verkauft, steht in der Kassenzuordnung
-  (`/api/pos/mapping/…`, `core.pos_artikel`) — ~~nicht geladen~~ seit `0155` geladen, vorerst nur Wilma Wunder
-  (`mart.pos_artikel_rezept`).
-  Seit 18.11.2026 bekannt, **nicht geprüft**: `/api/pos/mapping/{connectionId}/link-targets` führt je Rezept
-  `restaurantId` und `restaurantName` (13.253 Zeilen bei Wilma Wunder, 17 verschiedene `restaurantId`). Ob das der Eigentümer oder die Verwendung
-  ist, weiß niemand (`foodnotify-api-inventar-offiziell.md`).
+* ~~**Kein Betriebsbezug** am Rezept selbst.~~ Der Betriebsbezug kommt seit `0166` aus `link-targets`
+  (`core.rezept_betrieb`, `mart.rezept_betrieb`): **wem das Rezept gehört**. Welcher Betrieb ein Rezept
+  **verkauft**, steht in der Kassenzuordnung (`/api/pos/mapping/…`, `core.pos_artikel`) — ~~nicht geladen~~ seit
+  `0155` geladen, ~~vorerst nur Wilma Wunder~~ seit 20.11.2026 alle vier Marken (`mart.pos_artikel_rezept`).
+  ~~Seit 18.11.2026 bekannt, **nicht geprüft**: … Ob das der Eigentümer oder die Verwendung ist, weiß niemand.~~
+  Geklärt am 07.12.2026: der **Eigentümer** — jedes Rezept steht genau einmal da (Abschnitt unten).
 * **Keine Effektivmenge.** Mengen gelten je Ebene; über Halbfabrikate wird nicht multipliziert
   (Einheiten Freitext, Ausbeute ungeklärt). `meta.weight.loss` steht roh in `verlust_roh`.
 * **Keine Historie vor dem ersten Abruf.** FoodNotify führt keine Fassungen und kein
@@ -1061,6 +1062,49 @@ der 7.452 Positionen — also 91,5 % der Positionen mit Nummer treffen den Einka
 
 **Wo man nachsieht, ob es noch läuft:** `SELECT * FROM mart.rezept_stand;` (Zustand je Marke),
 `SELECT * FROM mart.quelle_zulauf WHERE quelle LIKE 'fn:rezept%' OR quelle = 'core:rezept';`.
+
+## FoodNotify: Rezepte je Betrieb (seit `0166`, 07.12.2026)
+
+**Quelle:** `/api/pos/mapping/{connectionId}/link-targets` (`fn:betrieb_rezepte`), einmal je Marke und Nacht,
+über das Token mit der Sitzung als Rückfall. Die Antwort ist die **ganze Rezeptliste des Kontos** — die
+`connectionId` ist nur Pfadbestandteil (gemessen 18./19.11.2026 mit 2052 und der Token-Probe, gleiche Liste).
+Je Rezept `recipeId`, `title`, `restaurantId`, `restaurantName`, `ingredientCount`, `updatedAt`. Lader in SQL
+(`core.rezept_betrieb_laden()`), Tabelle `core.rezept_betrieb`, Sichten `mart.rezept_betrieb` und
+`mart.rezept_betrieb_stand`; dazu drei Spalten am Ende von `mart.pos_artikel_rezept`.
+
+**Gemessen am 07.12.2026** an den Rohantworten der Token-Probe vom 19.11.2026
+(`belege/fn-token-probe-2026-11-19-1851/*/07_token_link_targets.json`, nicht in Git):
+
+| Marke | Zeilen | doppelte `recipeId` | Besitzer-Betriebe | Rezepte heute in `core.rezept` (Liste) |
+|---|---|---|---|---|
+| Wilma Wunder | 13.265 | 0 | 17 (15 + 2 Testbetriebe) | 13.445 |
+| Enchilada | 1.972 | 0 | 24 (davon 1 Test) | 2.100 |
+| Deutsche Konzepte | 1.992 | 0 | 12 (davon 1 Test) | 2.002 |
+| Aposto | 965 | 0 | 5 von 13 | 966 |
+
+* **Ein Rezept gehört genau einem Betrieb.** Die Hypothese „eine Zeile je Rezept und Betrieb"
+  (`foodnotify-api-inventar-offiziell.md`) ist widerlegt.
+* **Wilma Wunder führt die Markenrezepte je Betrieb als Kopie**: „Aperol Spritz 0,2l" steht 14-mal, mit 14
+  Rezept-IDs; 637 bis 1.166 Rezepte je Betrieb. 958 von 2.317 Titeln gibt es nur in einem Betrieb.
+  **Aposto** führt alle Rezepte bei Aalen (303), Gera (277), Mainz (216), Aschaffenburg (128) und Karlsruhe (41).
+* `restaurantId` ist derselbe Nummernkreis wie `core.kostenstelle.restaurant_id` (7846 = Ballplatz Mainz in
+  beiden); jede `restaurant_id` gehört genau einem LINA-Betrieb. Bar und Küche tragen dieselbe.
+
+**Was die Zahlen nicht sagen:**
+
+* **Besitz ist nicht Verkauf.** Gegenprobe gegen die Kasse (MCP, 07.12.2026, 72 Rezepte aus
+  `mart.pos_artikel_rezept` bei neun Wilma-Betrieben): meist hängen an der Kasse die eigenen Rezepte, aber
+  Dresden verkauft Rezepte von Hannover (3 von 5 der Stichprobe), Bochum, Speyer und Viernheim einzelne von
+  Ballplatz oder Passau. `mart.rezept_betrieb.kassenartikel_andere_betriebe` und
+  `mart.pos_artikel_rezept.rezept_aus_anderem_betrieb` zeigen das.
+* **Rezepte über Betriebe vergleichen geht nur über den Namen**, nicht über `rezept_fn_id` (jede Kopie hat
+  ihre eigene). Namen sind nicht eindeutig gepflegt.
+* **`updatedAt` (`fn_geaendert_am`) ist ungeprüft** — nicht als Änderungsdatum des Rezepts weitergeben.
+* Rezepte von **Testbetrieben** (AAA Testrestaurant, DISTRA TESTBETRIEB) stehen mit `zuordnung = 'ohne betrieb'` da.
+* Kein Verlauf vor dem ersten Abruf; ein Besitzerwechsel steht nur als `geaendert_am`, der Verlauf in raw.
+
+**Wo man nachsieht, ob es noch läuft:** `SELECT * FROM mart.rezept_betrieb_stand;` (Erwartung `ok` bei allen
+vier Marken), `SELECT * FROM mart.quelle_zulauf WHERE quelle IN ('fn:betrieb_rezepte', 'core:rezept_betrieb');`.
 
 ## FoodNotify: Kassenartikel → Rezept (seit `0155`, 19.11.2026)
 

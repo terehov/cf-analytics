@@ -72,7 +72,9 @@ export async function fnLaden(k: FnKontext): Promise<number> {
   // Nicht für den Warenstamm (0157): dessen Lader prüft „0 Produkte, obwohl
   // Bestand" selbst und schärfer (er kennt den Bestand), und eine zweite,
   // allgemeinere Meldung derselben Antwort wäre nur Rauschen.
-  const verdaechtig = zeilen === 0 && k.ep.key !== 'fn:warenstamm' && await kamFrueherEtwas(k)
+  // Ebenso nicht für die Rezepte je Betrieb (0166): core.rezept_betrieb_laden prüft dasselbe.
+  const verdaechtig = zeilen === 0 && k.ep.key !== 'fn:warenstamm' && k.ep.key !== 'fn:betrieb_rezepte'
+    && await kamFrueherEtwas(k)
 
   /**
    * DIE FORM VOR DEM LADEN PRÜFEN — bisher nur für Rezepturen (Review
@@ -335,6 +337,33 @@ export async function fnLaden(k: FnKontext): Promise<number> {
           }
         }
         return e.produkte ?? 0
+      }
+
+      /**
+       * Rezepte je Betrieb (0166). Geladen IN SQL (core.rezept_betrieb_laden),
+       * wie der Warenstamm: derselbe Weg baut core aus raw neu auf
+       * (core.rezept_betrieb_neu_aufbauen). Ein Befund (fremde Form, doppelte
+       * recipeId, 0 Rezepte bei vorhandenem Bestand) heißt: NICHTS geschrieben —
+       * Befund nach sync.schema_abweichung, der Posten scheitert sichtbar.
+       */
+      case 'fn:betrieb_rezepte': {
+        const r = await c.query<{ e: { befund?: string; rezepte?: number } }>(
+          `SELECT core.rezept_betrieb_laden(a.id, a.abgerufen_am) AS e
+             FROM raw.api_antwort a
+            WHERE a.id = $1 AND a.abgerufen_am = now()`,
+          [roh.rows[0]?.id])
+        const e = r.rows[0]?.e
+        if (!e) throw new Error('fn:betrieb_rezepte: die eben gesicherte Rohantwort wurde nicht wiedergefunden')
+        if (e.befund) {
+          struktur = e.befund
+          await c.query(
+            `INSERT INTO sync.schema_abweichung (endpunkt, erwartet, tatsaechlich)
+             VALUES ($1, $2, $3)`,
+            [k.ep.key, JSON.stringify({ endpunkt: k.ep.key, hinweis: 'Liste {recipeId, restaurantId}, je Rezept einmal' }),
+             JSON.stringify({ probleme: [{ pfad: '', problem: `${e.befund}. Parameter: ${JSON.stringify(k.parameter)}` }] })])
+          return null
+        }
+        return e.rezepte ?? 0
       }
 
       case 'fn:bestellungen': {

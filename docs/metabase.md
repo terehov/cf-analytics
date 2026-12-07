@@ -2697,3 +2697,20 @@ Sichten geändert hat:
 nicht mehr führt — nicht, weil der Betrieb nichts einkauft. Wer Einkaufsmengen je Betrieb vergleicht, sieht bei
 Service Enchilada Rosenheim seit dem 20.11.2026 null; ob Rosenheim über eine andere Kostenstelle bestellt, sagt die
 Sicht nicht.
+
+## Rezepte je Betrieb: `mart.rezept_betrieb` (`0166`, 07.12.2026)
+
+| Sicht | Inhalt |
+|---|---|
+| `mart.rezept_betrieb` | je Rezept der Eigentümer-Betrieb (`betrieb_key`, `betrieb`, `fn_betrieb`, `zuordnung` ok / ohne betrieb / betrieb uneindeutig / restaurant unbekannt), Rezeptname, Gruppen, `zutaten_anzahl`, dazu, an wie vielen Kassenartikeln es im eigenen und in anderen Betrieben hängt (`kassenartikel_eigener_betrieb`, `kassenartikel_andere_betriebe`, `kasse_andere_betriebe`). MCP: `thema = rezept` |
+| `mart.rezept_betrieb_stand` | je Marke: Zustand (ok / leer / veraltet 36 h / nie geladen / ohne anbindung), Zählungen, wie viele Rezepte einen Betrieb haben und wie viele nicht in der Rezeptliste stehen. Prüfsicht |
+| `mart.pos_artikel_rezept` | drei Spalten am Ende: `rezept_betrieb_key`, `rezept_betrieb`, `rezept_aus_anderem_betrieb` |
+
+**Die Falle:** Besitz ist nicht Verkauf. „Welche Rezepte hat Betrieb X?" ist `mart.rezept_betrieb`, „was verkauft
+Betrieb X?" ist `mart.pos_artikel_rezept` — Dresden verkauft Rezepte, die Hannover gehören. Zweite Falle: Wilma Wunder
+führt jedes Markenrezept je Betrieb als Kopie; Rezepte über Betriebe vergleicht man über den Namen, nicht über
+`rezept_fn_id`. Beide als Fallstrick (`rezept_betrieb_besitz_nicht_verkauf`) im Katalog.
+
+**Katalog im selben Zug berichtigt:** Die Kommentare von `rezept_position` und `rezept_stueckliste` sagten
+„je Marke, nicht je Betrieb", sieben Sichten und Fallstricke „vorerst nur Wilma Wunder" (seit 20.11.2026 falsch).
+`mcp/test/katalog.json` aus einem Klon gezogen — **aus Produktion nach dem Deploy neu ziehen**.

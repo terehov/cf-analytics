@@ -5504,3 +5504,18 @@ Auftrag Eugene („ok“ auf den Vorschlag vom 27.11.).
   einem Betrieb gehört, der laut `mart.betrieb_status` **nicht** `geschlossen`, `inaktiv` oder `test` ist. Bis dahin
   verlangte jede Schließung eine Migration (A_03 in `0162`), ohne dass etwas fehlte. Die Zuordnungen W_09/W_10
   bleiben stehen: sie schaden nicht, und die Meldung nennt sie im Ok-Text.
+
+## 07.12.2026 — Rezepte je Betrieb laden, getrennt von der Kasse (`0166`)
+
+Anlass: Laura (Operations Wilma Wunder) braucht die Rezepte je Betrieb; ihr Claude sagte über den MCP-Zugang, das
+gehe nicht. Auftrag Eugene: „auf Ladenebene laden, wenn es möglich ist — unabhängig von der Kassenzuordnung".
+
+* **Quelle `link-targets`, nicht die Deckungsbeitragsrechnung** (`/api/recipes/cost-calculation/…`, mit Kosten und
+  Verkaufspreis je Standort). `link-targets` ist gemessen (Form, alle vier Marken, Token und Sitzung), ein Aufruf je
+  Marke. Die Deckungsbeitragsrechnung bleibt eine Option für Kosten je Betrieb (`offene-punkte.md`).
+* **Eigentümer und Kasse getrennt.** Wem ein Rezept gehört (`mart.rezept_betrieb`) und wo es verkauft wird
+  (`mart.pos_artikel_rezept`) sind zwei Aussagen; eine gemischte Spalte hätte Dresden die Rezepte von Hannover
+  zugeschrieben oder umgekehrt.
+* **Kein Markenschalter.** Ein Aufruf je Marke und Nacht kostet nichts; `POS_ARTIKEL_MARKEN`/`WARENSTAMM_MARKEN` waren
+  für die Einführung da und stehen inzwischen auf allen vier Marken.
+* **Zustand statt Verlauf in core**, `fehlt_seit` statt Löschen — wie `0155`/`0157`. Der Verlauf liegt in raw.

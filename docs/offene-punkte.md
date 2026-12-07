@@ -3179,3 +3179,21 @@ Das spricht für einen Betrieb, der arbeitet, aber nicht mehr über LINAs Kasse 
 dem 18.11. los? Ist es eine fremde Kasse, kommt der Umsatz über das Kassenblatt (`0141`, sichtbar Anfang Dezember in
 `mart.kassenblatt_stand`). Ist er geschlossen, gehört er nach `pflege/betrieb_schliessung.csv`. Bis dahin bleibt die
 Warnung in der Nachtmeldung stehen — zu Recht.
+
+## 07.12.2026 — Rezepte je Betrieb (`0166`): was nach dem Deploy offen ist
+
+* **Erste Nacht:** `SELECT * FROM mart.rezept_betrieb_stand;` — Erwartung `ok` bei allen vier Marken, `rezepte` in
+  der Größenordnung von 13.265 / 1.972 / 1.992 / 965. Dazu `mart.quelle_zulauf` für `fn:betrieb_rezepte` und
+  `core:rezept_betrieb`, und `mart.fn_zugang_stand` (Token oder Rückfall?).
+* **MCP-Katalogabzug aus Produktion** nach dem Deploy (`docs/metabase.md`); der Abzug im Commit kommt aus einem Klon.
+* **`updatedAt` ist ungeprüft.** Ist es das Änderungsdatum des Rezepts, könnte der 14-Tage-Umlauf (`0134`) nur
+  geänderte Rezepte holen — messen, bevor es jemand als Datum weitergibt.
+* **Aposto:** alle Rezepte stehen bei fünf von 13 Betrieben (Aalen, Gera, Mainz, Aschaffenburg, Karlsruhe). Das ist
+  der Pflegeort, nicht der Verkaufsort — für Aposto beantwortet die Kasse (`mart.pos_artikel_rezept`) „was verkauft
+  Betrieb X" besser. Fachlich klären, ob das so gewollt ist (Fachbereich).
+* **Folgeoption Kosten je Betrieb:** FoodNotifys Deckungsbeitragsrechnung (`/api/recipes/cost-calculation/recipes`,
+  Detail `/{recipeId}/locations/{restaurantId}/product-groups`) führt je Standort Wareneinsatz und Verkaufspreis. Nicht
+  gemessen, nicht gebaut.
+* **Vorbestehende Testfehler** (auch auf `e30d747`, nicht von `0166`): `zugang_db` Test (b) erwartet `abgewiesen`,
+  bekommt seit `0164`/`ce214d4` `ressource`; `rezept_db` zwei Fehlschläge; `zugang_db` „Rezepte über das Token"
+  hängt vom Datenstand des Klons ab (grün nach einem Lauf, rot auf frischem Klon).

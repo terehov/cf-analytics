@@ -32,6 +32,7 @@ const GUT: Record<string, unknown> = {
     const n = w.payload.data.length
     return { ...w, payload: { ...w.payload, current_page: 1, current_page_size: 1000, page_count: 1, total_count: n } }
   })(),
+  'fn:betrieb_rezepte': JSON.parse(readFileSync(new URL('./fixtures/betrieb_rezepte.json', import.meta.url), 'utf8')),
   'fn:bestellpositionen': { data: [] },
 }
 const PARAMETER: Record<string, Record<string, string>> = {
@@ -39,6 +40,7 @@ const PARAMETER: Record<string, Record<string, string>> = {
   'fn:rezept': { rezeptId: '5' }, 'fn:rezept_zutaten': { rezeptId: '5' }, 'fn:rezept_meta': { rezeptId: '5' },
   'fn:pos_artikel': { connectionId: '2052' },
   'fn:warenstamm': { erpId: '7984', seite: '1' },
+  'fn:betrieb_rezepte': { connectionId: '2052' },
   'fn:bestellpositionen': { erpId: '7984', orderId: '77' },
 }
 const epAusPfad = (pfad: string): string => {
@@ -47,6 +49,7 @@ const epAusPfad = (pfad: string): string => {
   if (/\/meta$/.test(pfad)) return 'fn:rezept_meta'
   if (/\/api\/recipes\/\d+$/.test(pfad)) return 'fn:rezept'
   if (/\/articles$/.test(pfad)) return 'fn:pos_artikel'
+  if (/\/link-targets$/.test(pfad)) return 'fn:betrieb_rezepte'
   if (/\/products\?/.test(pfad)) return 'fn:warenstamm'
   if (/\/change\?/.test(pfad)) return 'fn:bestellpositionen'
   return '?'
@@ -84,21 +87,25 @@ const holen = (c: FnClient, key: string, marke = 'wilma_wunder', p?: Record<stri
 const SCOPE = { status: 403, body: { message: `This endpoint does not support scope-limited tokens. Bearer ${TOKEN}` } }
 
 describe('Register: wer bevorzugt das Token', () => {
-  test('genau die sechs Einträge aus der Entscheidung vom 19.11.2026', () => {
+  test('die sechs Einträge aus der Entscheidung vom 19.11.2026 und fn:betrieb_rezepte (0166)', () => {
     expect([...FN_TOKEN_ENDPUNKTE].sort()).toEqual(
-      ['fn:pos_artikel', 'fn:rezept', 'fn:rezept_meta', 'fn:rezept_zutaten', 'fn:rezepte', 'fn:warenstamm'])
+      ['fn:betrieb_rezepte', 'fn:pos_artikel', 'fn:rezept', 'fn:rezept_meta', 'fn:rezept_zutaten', 'fn:rezepte', 'fn:warenstamm'])
     // Alles, was Bestellungen, Inventuren oder die Benutzer-ID braucht, bleibt bei der Sitzung.
     for (const k of ['fn:profil', 'fn:betriebe', 'fn:kostenstellen', 'fn:pos_standorte', 'fn:bestellungen', 'fn:bestellung',
       'fn:bestellpositionen', 'fn:bestellansicht', 'fn:inventuren', 'fn:inventurpositionen']) {
       expect(fnEndpunkt(k).token).toBeUndefined()
     }
-    expect(FN_ENDPUNKTE.length).toBe(16)
+    expect(FN_ENDPUNKTE.length).toBe(17)
   })
 
-  test('die Migration 0160 führt dieselbe Liste wie das Register', () => {
+  test('die Migrationen 0160 und 0166 führen dieselbe Liste wie das Register', () => {
     const sql = readFileSync(new URL('../../migrations/0160_fn_zugang_token.sql', import.meta.url), 'utf8')
     const block = sql.match(/WITH eintrag\(endpunkt, folge\) AS \(\s*VALUES([^)]*\)[^;]*?)\n\),/)?.[1] ?? ''
-    const inSql = [...block.matchAll(/'(fn:[a-z_]+)'/g)].map(m => m[1]).sort()
+    // 0166 ergänzt die Sicht per Ersetzung; die neue Liste steht zwischen den Markierungen.
+    const sql66 = readFileSync(new URL('../../migrations/0166_rezept_betrieb.sql', import.meta.url), 'utf8')
+    const block66 = sql66.match(/TOKEN-ERGAENZUNG-ANFANG([\s\S]*?)TOKEN-ERGAENZUNG-ENDE/)?.[1] ?? ''
+    expect(block66).not.toBe('')
+    const inSql = [...new Set([...`${block}${block66}`.matchAll(/'(fn:[a-z_]+)'/g)].map(m => m[1]))].sort()
     expect(inSql).toEqual([...FN_TOKEN_ENDPUNKTE].sort())
   })
 
@@ -120,13 +127,13 @@ describe('Token-Weg', () => {
       expect(r.art).toBe('ok')
       expect(r.zugangInfo).toEqual({ zugang: 'token', bevorzugt: 'token', rueckfall: null, rueckfallGrund: null })
     }
-    expect(t.aufrufe.length).toBe(6)
+    expect(t.aufrufe.length).toBe(FN_TOKEN_ENDPUNKTE.length)
     expect(t.aufrufe.every(a => a.weg === 'token' && a.auth === `Bearer ${TOKEN}`)).toBe(true)
     expect(t.aufrufe.find(a => a.pfad.startsWith('/api/recipe-viewer/recipes?page=3'))).toBeDefined()
     expect(t.anmeldungen).toBe(0)
     // Der Tokenwert steht nie im Pfad.
     expect(t.aufrufe.some(a => a.url.includes(TOKEN))).toBe(false)
-    expect(t.client.budgetVerbraucht).toBe(6)
+    expect(t.client.budgetVerbraucht).toBe(FN_TOKEN_ENDPUNKTE.length)
   })
 
   test('ein Sitzungseintrag fragt nie mit Token, auch wenn eins da ist', async () => {

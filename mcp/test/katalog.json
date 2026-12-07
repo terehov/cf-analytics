@@ -5199,7 +5199,7 @@
    "koernung": "eine beobachtete Aenderung des Listenpreises je Kostenstelle und Produkt — die Reihe beginnt am Tag des ersten Abzugs",
    "thema": "einkauf",
    "summen_erlaubt": false,
-   "kommentar": "Jede beobachtete Preisaenderung im FoodNotify-Warenstamm (0157), je PREISART: listenpreis (unitPrice, folgt\ndem Preis der letzten Bestellung) oder katalogpreis (pricePerUnit, Lieferantenkatalog). Alter und neuer Preis\nje Einheit, Aenderung in Prozent, Tag, Kostenstelle, Lieferant, Artikelnummer. IMMER NACH preisart FILTERN —\neine Aenderung beider Preise steht zweimal da. DIE REIHE BEGINNT AM TAG DES ERSTEN ABZUGS: der erste Wert je\nProdukt ist keine Aenderung und steht hier nicht. EIN PREIS 0 ODER LEER IST KEIN PREIS — der Wechsel auf oder\ndavon steht als 'kein preis mehr' bzw. 'preis neu' da (beim Katalogpreis auch: Ware kommt in den oder\nfaellt aus dem Katalog), ohne Prozent, nie als Senkung auf null. Nur vergleichbar = true ist eine reine\nPreisaenderung (Einheit, Inhalt, Gebinde, Artikelnummer und Lieferant unveraendert). Eine\nListenpreisaenderung heisst meist \"es wurde zu einem neuen Preis bestellt\", eine Katalogpreisaenderung \"der\nLieferant hat den Katalog geaendert\". Vorerst nur Wilma Wunder.\n\nKoernung: eine beobachtete Aenderung des Listenpreises je Kostenstelle und Produkt — die Reihe beginnt am Tag des ersten Abzugs",
+   "kommentar": "Jede beobachtete Preisaenderung im FoodNotify-Warenstamm (0157), je PREISART: listenpreis (unitPrice, folgt\ndem Preis der letzten Bestellung) oder katalogpreis (pricePerUnit, Lieferantenkatalog). Alter und neuer Preis\nje Einheit, Aenderung in Prozent, Tag, Kostenstelle, Lieferant, Artikelnummer. IMMER NACH preisart FILTERN —\neine Aenderung beider Preise steht zweimal da. DIE REIHE BEGINNT AM TAG DES ERSTEN ABZUGS: der erste Wert je\nProdukt ist keine Aenderung und steht hier nicht. EIN PREIS 0 ODER LEER IST KEIN PREIS — der Wechsel auf oder\ndavon steht als 'kein preis mehr' bzw. 'preis neu' da (beim Katalogpreis auch: Ware kommt in den oder\nfaellt aus dem Katalog), ohne Prozent, nie als Senkung auf null. Nur vergleichbar = true ist eine reine\nPreisaenderung (Einheit, Inhalt, Gebinde, Artikelnummer und Lieferant unveraendert). Eine\nListenpreisaenderung heisst meist \"es wurde zu einem neuen Preis bestellt\", eine Katalogpreisaenderung \"der\nLieferant hat den Katalog geaendert\". seit 20.11.2026 alle vier Marken.\n\nKoernung: eine beobachtete Aenderung des Listenpreises je Kostenstelle und Produkt — die Reihe beginnt am Tag des ersten Abzugs",
    "spalten": [
     "marke",
     "betrieb_key",
@@ -5262,7 +5262,7 @@
    "koernung": "Kostenstelle × Produkt des Warenstamms (heutiger Stand) — ein Betrieb hat oft zwei Kostenstellen (Bar, Kueche) mit eigenem Warenstamm",
    "thema": "einkauf",
    "summen_erlaubt": false,
-   "kommentar": "Was kostet eine Ware heute laut FoodNotify-Warenstamm? Eine Zeile je Kostenstelle und Produkt der letzten\nAntwort (0157). ZWEI PREISE, beide JE EINHEIT (kg, l), nicht je Gebinde: listenpreis (unitPrice, immer\ngefuellt) folgt nach der Messung vom 19.11.2026 dem Preis der letzten Bestellung; katalogpreis (pricePerUnit)\nist der heutige Preis im Lieferantenkatalog, nur bei bestellbaren Waren. katalog_abweichung_pct ungleich 0\nheisst: der Katalog hat sich bewegt, seit zuletzt bestellt wurde. Bezahlte Preise:\nmart.einkaufspreis_artikel_monat. preis_seit = erster Tag, an dem dieser Preis gesehen wurde; steht\npreis_seit_erstem_abzug auf true, gilt er MINDESTENS seit dann — die Reihe beginnt mit unserem ersten Abzug.\nEin Betrieb hat oft zwei Kostenstellen (Bar, Kueche) mit eigenem Warenstamm. Vorerst nur Wilma Wunder;\nStand je Kostenstelle: mart.warenstamm_stand.\n\nKoernung: Kostenstelle × Produkt des Warenstamms (heutiger Stand) — ein Betrieb hat oft zwei Kostenstellen (Bar, Kueche) mit eigenem Warenstamm",
+   "kommentar": "Was kostet eine Ware heute laut FoodNotify-Warenstamm? Eine Zeile je Kostenstelle und Produkt der letzten\nAntwort (0157). ZWEI PREISE, beide JE EINHEIT (kg, l), nicht je Gebinde: listenpreis (unitPrice, immer\ngefuellt) folgt nach der Messung vom 19.11.2026 dem Preis der letzten Bestellung; katalogpreis (pricePerUnit)\nist der heutige Preis im Lieferantenkatalog, nur bei bestellbaren Waren. katalog_abweichung_pct ungleich 0\nheisst: der Katalog hat sich bewegt, seit zuletzt bestellt wurde. Bezahlte Preise:\nmart.einkaufspreis_artikel_monat. preis_seit = erster Tag, an dem dieser Preis gesehen wurde; steht\npreis_seit_erstem_abzug auf true, gilt er MINDESTENS seit dann — die Reihe beginnt mit unserem ersten Abzug.\nEin Betrieb hat oft zwei Kostenstellen (Bar, Kueche) mit eigenem Warenstamm. seit 20.11.2026 alle vier Marken;\nStand je Kostenstelle: mart.warenstamm_stand.\n\nKoernung: Kostenstelle × Produkt des Warenstamms (heutiger Stand) — ein Betrieb hat oft zwei Kostenstellen (Bar, Kueche) mit eigenem Warenstamm",
    "spalten": [
     "marke",
     "betrieb_key",
@@ -6333,7 +6333,7 @@
    "koernung": "eine Kassenanbindung (Kostenstelle mit Kasse) — Umsatzspalten sind Betriebswerte und stehen bei zwei Anbindungen doppelt",
    "thema": "pruefung",
    "summen_erlaubt": false,
-   "kommentar": "Je Kassenanbindung (Kostenstelle mit Kasse): wie viele Kassenartikel FoodNotify fuehrt, wie viele davon\nein Rezept tragen, und welcher Anteil des Artikelumsatz der letzten drei vollen Monate darauf entfaellt\n(0155). Dazu der Zustand des Abrufs (Regel 10): ok / marke nicht aktiv (POS_ARTIKEL_MARKEN, vorerst nur\nWilma Wunder) / nie geladen / veraltet (letzter erfolgreicher Abruf aelter als 36 h) / leer / ohne\nplu-bruecke (kein amadeus: Artikel gezaehlt, Umsatz NULL) / ohne betrieb (Kostenstelle keinem Betrieb\nzugeordnet). Zaehlungen nur ueber Artikel der letzten Antwort (fehlt_seit IS NULL), Umsatz ueber alle je\ngesehenen Artikel (ein im Zeitraum verkaufter, inzwischen gestrichener Artikel trug damals sein Rezept);\nrezept_anteil_pct ist\nmit_rezept / gesamt, Prozentzahl. UMSATZ: umsatz_betrieb_3m ist der ganze Artikelumsatz des BETRIEBS — bei\nzwei Anbindungen (Bar, Kueche) steht er in beiden Zeilen; NICHT ueber Anbindungen summieren. Die Zahl je\nBetrieb (Rezept in irgendeiner Anbindung) steht in mart.pos_artikel_abdeckung_betrieb. umsatz_im_feed_pct\nist die Gegenprobe der PLU-Bruecke (Aposto Gera 01.08.2026: 95,6 % der Artikel trafen).\n\nKoernung: eine Kassenanbindung (Kostenstelle mit Kasse) — Umsatzspalten sind Betriebswerte und stehen bei zwei Anbindungen doppelt",
+   "kommentar": "Je Kassenanbindung (Kostenstelle mit Kasse): wie viele Kassenartikel FoodNotify fuehrt, wie viele davon\nein Rezept tragen, und welcher Anteil des Artikelumsatz der letzten drei vollen Monate darauf entfaellt\n(0155). Dazu der Zustand des Abrufs (Regel 10): ok / marke nicht aktiv (POS_ARTIKEL_MARKEN, seit 20.11.2026 alle vier Marken) / nie geladen / veraltet (letzter erfolgreicher Abruf aelter als 36 h) / leer / ohne\nplu-bruecke (kein amadeus: Artikel gezaehlt, Umsatz NULL) / ohne betrieb (Kostenstelle keinem Betrieb\nzugeordnet). Zaehlungen nur ueber Artikel der letzten Antwort (fehlt_seit IS NULL), Umsatz ueber alle je\ngesehenen Artikel (ein im Zeitraum verkaufter, inzwischen gestrichener Artikel trug damals sein Rezept);\nrezept_anteil_pct ist\nmit_rezept / gesamt, Prozentzahl. UMSATZ: umsatz_betrieb_3m ist der ganze Artikelumsatz des BETRIEBS — bei\nzwei Anbindungen (Bar, Kueche) steht er in beiden Zeilen; NICHT ueber Anbindungen summieren. Die Zahl je\nBetrieb (Rezept in irgendeiner Anbindung) steht in mart.pos_artikel_abdeckung_betrieb. umsatz_im_feed_pct\nist die Gegenprobe der PLU-Bruecke (Aposto Gera 01.08.2026: 95,6 % der Artikel trafen).\n\nKoernung: eine Kassenanbindung (Kostenstelle mit Kasse) — Umsatzspalten sind Betriebswerte und stehen bei zwei Anbindungen doppelt",
    "spalten": [
     "marke",
     "betrieb_key",
@@ -6416,7 +6416,7 @@
    "koernung": "ein Betrieb mit amadeus-Kassenanbindung — Umsatzabdeckung der letzten drei vollen Monate",
    "thema": "rezept",
    "summen_erlaubt": true,
-   "kommentar": "Je Betrieb mit amadeus-Kassenanbindung: welcher Anteil des Artikelumsatzes der letzten drei vollen Monate\nauf Kassenartikel entfaellt, die in IRGENDEINER Anbindung des Betriebs ein Rezept tragen (0155). Das ist die\nZahl, die sagt, wie weit ein Wareneinsatz aus Rezepten reichen koennte — nicht der Wareneinsatz selbst.\nProzentzahlen; ueber Betriebe nicht mitteln, sondern aus den Euro-Summen neu rechnen. umsatz_im_feed_pct ist\ndie Gegenprobe der PLU-Bruecke. Nur Betriebe, deren Kostenstelle einem LINA-Betrieb zugeordnet ist; ob die\nAbrufe frisch sind, sagen aeltester_abruf_am, anbindungen_geladen und mart.pos_artikel_abdeckung (zustand).\nmarke_aktiv = false: fuer diese Marke werden Kassenartikel bewusst nicht geholt (POS_ARTIKEL_MARKEN, vorerst\nnur Wilma Wunder) — die Umsatzspalten mit Rezept sind dann leer, nicht null Prozent.\n\nKoernung: ein Betrieb mit amadeus-Kassenanbindung — Umsatzabdeckung der letzten drei vollen Monate",
+   "kommentar": "Je Betrieb mit amadeus-Kassenanbindung: welcher Anteil des Artikelumsatzes der letzten drei vollen Monate\nauf Kassenartikel entfaellt, die in IRGENDEINER Anbindung des Betriebs ein Rezept tragen (0155). Das ist die\nZahl, die sagt, wie weit ein Wareneinsatz aus Rezepten reichen koennte — nicht der Wareneinsatz selbst.\nProzentzahlen; ueber Betriebe nicht mitteln, sondern aus den Euro-Summen neu rechnen. umsatz_im_feed_pct ist\ndie Gegenprobe der PLU-Bruecke. Nur Betriebe, deren Kostenstelle einem LINA-Betrieb zugeordnet ist; ob die\nAbrufe frisch sind, sagen aeltester_abruf_am, anbindungen_geladen und mart.pos_artikel_abdeckung (zustand).\nmarke_aktiv = false: fuer diese Marke werden Kassenartikel bewusst nicht geholt (POS_ARTIKEL_MARKEN, seit 20.11.2026 alle vier Marken) — die Umsatzspalten mit Rezept sind dann leer, nicht null Prozent.\n\nKoernung: ein Betrieb mit amadeus-Kassenanbindung — Umsatzabdeckung der letzten drei vollen Monate",
    "spalten": [
     "marke",
     "betrieb_key",
@@ -6472,7 +6472,7 @@
    "koernung": "Kassenanbindung (Kostenstelle) × Kassenartikel (remote_id) — ein Betrieb hat oft zwei Anbindungen, derselbe Artikel steht dann zweimal; fuer den aktuellen Stand fehlt_seit IS NULL",
    "thema": "rezept",
    "summen_erlaubt": false,
-   "kommentar": "Welches Rezept steckt hinter Kassenartikel X? Eine Zeile je Kassenanbindung (Kostenstelle) und\nKassenartikel, mit FoodNotifys Rezeptzuordnung (0155). Ein Betrieb hat oft ZWEI Anbindungen (Bar und\nKueche). Ihre Artikellisten ueberschneiden sich, sind aber nicht gleich (gemessen 19.11.2026: die Bar\nBallplatz fuehrt Speisenrezepte, die Kueche Duesseldorf keinen Kaffee) — derselbe Artikel kann zweimal\nstehen, mit gleichem, anderem oder keinem Rezept. Nach betrieb_key und artikel_key fragen, nicht ueber Anbindungen summieren.\nartikelnummer und artikel_key (LINA, Kassenartikel) nur bei kassensystem amadeus, sonst NULL — nicht die\nLieferanten-Artikelnummer aus den Rezeptzutaten. hat_rezept: Rezept zugeordnet und nicht ignoriert.\nfehlt_seit gesetzt: in der letzten Antwort nicht mehr enthalten (fuer den aktuellen Stand auf fehlt_seit\nIS NULL filtern). Vorerst nur Wilma Wunder; Stand je Anbindung: mart.pos_artikel_abdeckung.\n\nKoernung: Kassenanbindung (Kostenstelle) × Kassenartikel (remote_id) — ein Betrieb hat oft zwei Anbindungen, derselbe Artikel steht dann zweimal; fuer den aktuellen Stand fehlt_seit IS NULL",
+   "kommentar": "Welches Rezept steckt hinter Kassenartikel X? Eine Zeile je Kassenanbindung (Kostenstelle) und\nKassenartikel, mit FoodNotifys Rezeptzuordnung (0155). Ein Betrieb hat oft ZWEI Anbindungen (Bar und\nKueche). Ihre Artikellisten ueberschneiden sich, sind aber nicht gleich (gemessen 19.11.2026: die Bar\nBallplatz fuehrt Speisenrezepte, die Kueche Duesseldorf keinen Kaffee) — derselbe Artikel kann zweimal\nstehen, mit gleichem, anderem oder keinem Rezept. Nach betrieb_key und artikel_key fragen, nicht ueber Anbindungen summieren.\nartikelnummer und artikel_key (LINA, Kassenartikel) nur bei kassensystem amadeus, sonst NULL — nicht die\nLieferanten-Artikelnummer aus den Rezeptzutaten. hat_rezept: Rezept zugeordnet und nicht ignoriert.\nfehlt_seit gesetzt: in der letzten Antwort nicht mehr enthalten (fuer den aktuellen Stand auf fehlt_seit\nIS NULL filtern). seit 20.11.2026 alle vier Marken; Stand je Anbindung: mart.pos_artikel_abdeckung.\n\nKoernung: Kassenanbindung (Kostenstelle) × Kassenartikel (remote_id) — ein Betrieb hat oft zwei Anbindungen, derselbe Artikel steht dann zweimal; fuer den aktuellen Stand fehlt_seit IS NULL",
    "spalten": [
     "marke",
     "betrieb_key",
@@ -6506,7 +6506,10 @@
     "fehlt_seit",
     "erstmals_am",
     "geaendert_am",
-    "zuletzt_gesehen_am"
+    "zuletzt_gesehen_am",
+    "rezept_betrieb_key",
+    "rezept_betrieb",
+    "rezept_aus_anderem_betrieb"
    ],
    "achsen": [
     "artikel_key",
@@ -6806,11 +6809,72 @@
    "fallstricke": []
   },
   {
+   "sicht": "mart.rezept_betrieb",
+   "koernung": "Rezept (rezept_fn_id) mit dem Betrieb, dem es in FoodNotify gehoert — eine Zeile je Rezept; fuer den heutigen Stand fehlt_seit IS NULL",
+   "thema": "rezept",
+   "summen_erlaubt": true,
+   "kommentar": "Welche Rezepte hat Betrieb X in FoodNotify? Eine Zeile je Rezept mit dem Betrieb, dem es GEHOERT (0166) —\nunabhaengig von der Kasse. Wilma Wunder fuehrt die Markenrezepte je Betrieb als Kopie: dasselbe Getraenk\nsteht in jedem Betrieb mit eigener rezept_fn_id. Andere Marken fuehren ihre Rezepte bei wenigen Betrieben\n(Aposto: 5 von 13) und verkaufen sie in allen. Daneben, ob das Rezept an einer Kasse haengt:\nkassenartikel_eigener_betrieb (Kassenartikel des Besitzers), kassenartikel_andere_betriebe und\nkasse_andere_betriebe (Betriebe, die ein fremdes Rezept verkaufen — z. B. Wilma Wunder Dresden mit Rezepten\nvon Hannover). Kassenartikel zaehlen nur die letzte Antwort, nicht ignoriert; Kassenzuordnung nur, wo\nfn:pos_artikel laeuft. zuordnung = ok: der FoodNotify-Betrieb ist genau einem LINA-Betrieb zugeordnet; sonst\nohne betrieb (Testbetrieb, nicht zugeordnet), betrieb uneindeutig oder restaurant unbekannt (keine\nKostenstelle mit dieser restaurant_id). fehlt_seit gesetzt: in FoodNotify geloescht oder archiviert — fuer den\nheutigen Stand auf fehlt_seit IS NULL filtern. Zutaten des Rezepts: mart.rezept_position ueber rezept_fn_id\n(Marke mitnehmen). Stand je Marke: mart.rezept_betrieb_stand.\n\nKoernung: Rezept (rezept_fn_id) mit dem Betrieb, dem es in FoodNotify gehoert — eine Zeile je Rezept; fuer den heutigen Stand fehlt_seit IS NULL",
+   "spalten": [
+    "marke",
+    "betrieb_key",
+    "betrieb",
+    "fn_betrieb",
+    "fn_restaurant_id",
+    "zuordnung",
+    "rezept_fn_id",
+    "rezept",
+    "rezept_key",
+    "rezept_gruppen",
+    "rezept_archiviert",
+    "zutaten_anzahl",
+    "zutaten_geholt_am",
+    "kassenartikel_eigener_betrieb",
+    "kassenartikel_andere_betriebe",
+    "kasse_andere_betriebe",
+    "fn_geaendert_am",
+    "fehlt_seit",
+    "erstmals_am",
+    "zuletzt_gesehen_am"
+   ],
+   "achsen": [
+    "betrieb_key",
+    "marke"
+   ],
+   "kennzahlen": [],
+   "fallstricke": []
+  },
+  {
+   "sicht": "mart.rezept_betrieb_stand",
+   "koernung": "eine Marke — Ladestand der Zuordnung Rezept → Betrieb",
+   "thema": "pruefung",
+   "summen_erlaubt": false,
+   "kommentar": "Je Marke: ist die Zuordnung Rezept -> Betrieb frisch (0166, Regel 10)? zustand: ok / nie geladen / veraltet\n(letzter erfolgreicher Abruf aelter als 36 h) / leer / ohne anbindung (keine Kassenanbindung bekannt — der\nAbruf braucht eine connectionId). rezepte_ohne_betrieb: Rezepte, deren FoodNotify-Betrieb keinem LINA-Betrieb\nzugeordnet ist (meist Testbetriebe). rezepte_nicht_in_rezeptliste: in der Zuordnung, aber (noch) nicht in\ncore.rezept — neue Rezepte kommen mit der naechsten Rezeptliste.\n\nKoernung: eine Marke — Ladestand der Zuordnung Rezept → Betrieb",
+   "spalten": [
+    "marke",
+    "marke_name",
+    "zustand",
+    "letzter_abruf_am",
+    "connection_id",
+    "rezepte",
+    "rezepte_fehlen",
+    "fn_betriebe",
+    "betriebe",
+    "rezepte_mit_betrieb",
+    "rezepte_ohne_betrieb",
+    "rezepte_nicht_in_rezeptliste"
+   ],
+   "achsen": [
+    "marke"
+   ],
+   "kennzahlen": [],
+   "fallstricke": []
+  },
+  {
    "sicht": "mart.rezept_position",
    "koernung": "Marke × Rezept (rezept_fn_id) × Zutatenposition — eine Zeile je Position, wie FoodNotify sie fuehrt. Rezeptnamen sind nicht eindeutig: nach rezept_fn_id gruppieren oder zaehlen. Zusammensetzung Stand zutaten_geholt_am; die Rezeptliste wird taeglich geprueft (rezept_zuletzt_gesehen); wer einen Datenstand nennt, nennt zutaten_geholt_am der betroffenen Rezepte, nicht den aeltesten Abruf der Marke",
    "thema": "rezept",
    "summen_erlaubt": false,
-   "kommentar": "Eine Zeile je Rezept und Zutatenposition, so wie FoodNotify sie fuehrt (je Marke,\nnicht je Betrieb). artikelnummer ist die LIEFERANTEN-Artikelnummer -- nicht die\nLINA-Artikelnummer der Kasse. zuordnung sagt, ob die Nummer im Einkauf derselben\nMarke vorkommt: eingekauft / nummer ohne einkauf / ohne nummer / unterrezept.\nkosten ist FoodNotifys Wert und nicht aus Unterrezepten nachrechenbar; bei\nUnterrezept-Zeilen steht dort oft 0. Mengen nur innerhalb einer Einheit\nvergleichen.\n\nDATENSTAND: zutaten_geholt_am ist der Stand der Zusammensetzung DIESES Rezepts. Die Rezeptliste wird taeglich geprueft (rezept_zuletzt_gesehen), die Zusammensetzung bekannter Rezepte alle 14 Tage neu gelesen, je Rezept an einem festen Tag. Wer einen Datenstand nennt, nennt zutaten_geholt_am der betroffenen Rezepte -- nicht den aeltesten Abruf der Marke (mart.rezept_stand.aeltester_zutatenabruf).\n\nKoernung: Marke × Rezept (rezept_fn_id) × Zutatenposition — eine Zeile je Position, wie FoodNotify sie fuehrt. Rezeptnamen sind nicht eindeutig: nach rezept_fn_id gruppieren oder zaehlen. Zusammensetzung Stand zutaten_geholt_am; die Rezeptliste wird taeglich geprueft (rezept_zuletzt_gesehen); wer einen Datenstand nennt, nennt zutaten_geholt_am der betroffenen Rezepte, nicht den aeltesten Abruf der Marke",
+   "kommentar": "Eine Zeile je Rezept und Zutatenposition, so wie FoodNotify sie fuehrt (je Marke; welchem Betrieb ein Rezept gehoert: mart.rezept_betrieb, an welcher Kasse es haengt: mart.pos_artikel_rezept). artikelnummer ist die LIEFERANTEN-Artikelnummer -- nicht die\nLINA-Artikelnummer der Kasse. zuordnung sagt, ob die Nummer im Einkauf derselben\nMarke vorkommt: eingekauft / nummer ohne einkauf / ohne nummer / unterrezept.\nkosten ist FoodNotifys Wert und nicht aus Unterrezepten nachrechenbar; bei\nUnterrezept-Zeilen steht dort oft 0. Mengen nur innerhalb einer Einheit\nvergleichen.\n\nDATENSTAND: zutaten_geholt_am ist der Stand der Zusammensetzung DIESES Rezepts. Die Rezeptliste wird taeglich geprueft (rezept_zuletzt_gesehen), die Zusammensetzung bekannter Rezepte alle 14 Tage neu gelesen, je Rezept an einem festen Tag. Wer einen Datenstand nennt, nennt zutaten_geholt_am der betroffenen Rezepte -- nicht den aeltesten Abruf der Marke (mart.rezept_stand.aeltester_zutatenabruf).\n\nKoernung: Marke × Rezept (rezept_fn_id) × Zutatenposition — eine Zeile je Position, wie FoodNotify sie fuehrt. Rezeptnamen sind nicht eindeutig: nach rezept_fn_id gruppieren oder zaehlen. Zusammensetzung Stand zutaten_geholt_am; die Rezeptliste wird taeglich geprueft (rezept_zuletzt_gesehen); wer einen Datenstand nennt, nennt zutaten_geholt_am der betroffenen Rezepte, nicht den aeltesten Abruf der Marke",
    "spalten": [
     "marke",
     "marke_key",
@@ -6905,10 +6969,10 @@
   },
   {
    "sicht": "mart.rezept_stueckliste",
-   "koernung": "Rezept × Weg zu einer Ware ueber alle Unterrezept-Ebenen — Menge je EINER verkauften Portion; je Marke, nicht je Betrieb",
+   "koernung": "Rezept × Weg zu einer Ware ueber alle Unterrezept-Ebenen — Menge je EINER verkauften Portion; je Marke; welchem Betrieb ein Rezept gehoert: mart.rezept_betrieb, an welcher Kasse es haengt: mart.pos_artikel_rezept",
    "thema": "rezept",
    "summen_erlaubt": false,
-   "kommentar": "Woraus besteht EINE verkaufte Portion von Rezept X? Je Rezept (je Marke, nicht je Betrieb) die Waren ueber\nalle Unterrezept-Ebenen, mit der Menge je Portion (0159). menge_je_portion ist ueber die Ebenen\nmultipliziert: Menge im Halbfabrikat × Anteil des Halbfabrikats (Menge in g / Gesamtgewicht, Dichte 1 wie\nFoodNotify) × Portion des Rezepts. einheit_soll ist kg oder l, wo die Einheit metrisch ist, sonst die\nRezepteinheit (\"Stück\"). belastbar = false heisst: KEINE Menge, weil eine Einheit auf dem Weg nicht\numrechenbar ist (\"Portionierer\", \"Stück\" eines Halbfabrikats), ein Halbfabrikat fehlt oder leer ist, oder ein\nZyklus — der Grund steht in grund, nichts wird geraten. art = luecke: eine Zeile fuer das, was nicht\naufgeloest werden kann. kosten_je_portion ist FoodNotifys eigene Kalkulation (cost der Zeile × Faktor), kein\nbezahlter Preis. Rezeptnamen sind nicht eindeutig: nach rezept_fn_id filtern. Mengen nur je einheit_soll\nsummieren und nur mit belastbar.\n\nKoernung: Rezept × Weg zu einer Ware ueber alle Unterrezept-Ebenen — Menge je EINER verkauften Portion; je Marke, nicht je Betrieb",
+   "kommentar": "Woraus besteht EINE verkaufte Portion von Rezept X? Je Rezept (je Marke; welchem Betrieb ein Rezept gehoert: mart.rezept_betrieb, an welcher Kasse es haengt: mart.pos_artikel_rezept) die Waren ueber\nalle Unterrezept-Ebenen, mit der Menge je Portion (0159). menge_je_portion ist ueber die Ebenen\nmultipliziert: Menge im Halbfabrikat × Anteil des Halbfabrikats (Menge in g / Gesamtgewicht, Dichte 1 wie\nFoodNotify) × Portion des Rezepts. einheit_soll ist kg oder l, wo die Einheit metrisch ist, sonst die\nRezepteinheit (\"Stück\"). belastbar = false heisst: KEINE Menge, weil eine Einheit auf dem Weg nicht\numrechenbar ist (\"Portionierer\", \"Stück\" eines Halbfabrikats), ein Halbfabrikat fehlt oder leer ist, oder ein\nZyklus — der Grund steht in grund, nichts wird geraten. art = luecke: eine Zeile fuer das, was nicht\naufgeloest werden kann. kosten_je_portion ist FoodNotifys eigene Kalkulation (cost der Zeile × Faktor), kein\nbezahlter Preis. Rezeptnamen sind nicht eindeutig: nach rezept_fn_id filtern. Mengen nur je einheit_soll\nsummieren und nur mit belastbar.\n\nKoernung: Rezept × Weg zu einer Ware ueber alle Unterrezept-Ebenen — Menge je EINER verkauften Portion; je Marke; welchem Betrieb ein Rezept gehoert: mart.rezept_betrieb, an welcher Kasse es haengt: mart.pos_artikel_rezept",
    "spalten": [
     "marke",
     "marke_key",
@@ -7550,7 +7614,7 @@
    "koernung": "Betrieb (amadeus-Kasse) × Monat — Anteil des Verkaufs, der in den Soll-Verbrauch eingeht",
    "thema": "rezept",
    "summen_erlaubt": true,
-   "kommentar": "Wie viel des Verkaufs steckt im Soll-Verbrauch? Je Betrieb mit amadeus-Kasse und Monat (letzte 13 volle\nund der laufende), aufgeteilt nach soll_zustand (0159). abdeckung_umsatz_pct = Umsatz der Artikel mit\nVOLLSTAENDIG umrechenbarem Rezept / Artikelumsatz, Prozentzahl. Die Soll-Mengen in mart.soll_verbrauch_monat\numfassen zusaetzlich die belastbaren Zeilen der Artikel mit soll_zustand teilweise — sie sind also eine\nUntergrenze, nie der ganze Verbrauch. rezept_umsatz_pct ist die Reichweite der Kassenzuordnung (Rezept\nzugeordnet, egal ob umrechenbar). zustand: ok / bruecke teilweise geladen / bruecke nicht geladen / marke\nnicht aktiv (POS_ARTIKEL_MARKEN, vorerst nur Wilma Wunder). Bei marke nicht aktiv und bruecke nicht geladen\nsind die Prozentzahlen NULL (keine Zahl, nicht null Prozent); bei bruecke teilweise geladen fehlt eine\nAnbindung, die Zahl ist zu niedrig. Ueber Betriebe oder Monate nicht mitteln, sondern aus den Euro-Summen neu\nrechnen.\n\nKoernung: Betrieb (amadeus-Kasse) × Monat — Anteil des Verkaufs, der in den Soll-Verbrauch eingeht",
+   "kommentar": "Wie viel des Verkaufs steckt im Soll-Verbrauch? Je Betrieb mit amadeus-Kasse und Monat (letzte 13 volle\nund der laufende), aufgeteilt nach soll_zustand (0159). abdeckung_umsatz_pct = Umsatz der Artikel mit\nVOLLSTAENDIG umrechenbarem Rezept / Artikelumsatz, Prozentzahl. Die Soll-Mengen in mart.soll_verbrauch_monat\numfassen zusaetzlich die belastbaren Zeilen der Artikel mit soll_zustand teilweise — sie sind also eine\nUntergrenze, nie der ganze Verbrauch. rezept_umsatz_pct ist die Reichweite der Kassenzuordnung (Rezept\nzugeordnet, egal ob umrechenbar). zustand: ok / bruecke teilweise geladen / bruecke nicht geladen / marke\nnicht aktiv (POS_ARTIKEL_MARKEN, seit 20.11.2026 alle vier Marken). Bei marke nicht aktiv und bruecke nicht geladen\nsind die Prozentzahlen NULL (keine Zahl, nicht null Prozent); bei bruecke teilweise geladen fehlt eine\nAnbindung, die Zahl ist zu niedrig. Ueber Betriebe oder Monate nicht mitteln, sondern aus den Euro-Summen neu\nrechnen.\n\nKoernung: Betrieb (amadeus-Kasse) × Monat — Anteil des Verkaufs, der in den Soll-Verbrauch eingeht",
    "spalten": [
     "marke",
     "betrieb_key",
@@ -10315,7 +10379,7 @@
    "schwere": "warnung",
    "sicht": "mart.listenpreis_aktuell",
    "parameter": {},
-   "hinweis": "Zwei Preise je Einheit (kg, l), beide nicht bezahlt und nicht je Gebinde: listenpreis (Warenstamm) folgt nach der Messung vom 19.11.2026 dem Preis der letzten Bestellung, katalogpreis ist der heutige Lieferantenkatalog und nur bei bestellbaren Waren gefuellt. Ein Preis 0 oder leer heisst kein Preis. Vorerst nur Wilma Wunder; Kostenstellen ohne Betrieb sind oft Testkostenstellen.",
+   "hinweis": "Zwei Preise je Einheit (kg, l), beide nicht bezahlt und nicht je Gebinde: listenpreis (Warenstamm) folgt nach der Messung vom 19.11.2026 dem Preis der letzten Bestellung, katalogpreis ist der heutige Lieferantenkatalog und nur bei bestellbaren Waren gefuellt. Ein Preis 0 oder leer heisst kein Preis. Seit 20.11.2026 alle vier Marken; Kostenstellen ohne Betrieb sind oft Testkostenstellen.",
    "berichtigung": "Fuer bezahlte Preise mart.einkaufspreis_artikel_monat nehmen; Preise als \"laut Warenstamm\" bzw. \"laut Lieferantenkatalog, je kg/l\" nennen, kein_preis ausschliessen, fuer Betriebsaussagen betrieb_key IS NOT NULL setzen.",
    "quelle": "0157"
   },
@@ -10617,7 +10681,7 @@
    "schwere": "warnung",
    "sicht": "mart.pos_artikel_rezept",
    "parameter": {},
-   "hinweis": "Ein Betrieb hat oft zwei Kassenanbindungen (Bar und Kueche) mit sich ueberschneidenden Artikellisten. Derselbe Kassenartikel kann zweimal stehen, mit gleichem, anderem oder keinem Rezept. Artikel mit fehlt_seit stehen nicht mehr in FoodNotifys letzter Antwort. Vorerst nur Wilma Wunder.",
+   "hinweis": "Ein Betrieb hat oft zwei Kassenanbindungen (Bar und Kueche) mit sich ueberschneidenden Artikellisten. Derselbe Kassenartikel kann zweimal stehen, mit gleichem, anderem oder keinem Rezept. Artikel mit fehlt_seit stehen nicht mehr in FoodNotifys letzter Antwort. Seit 20.11.2026 alle vier Marken.",
    "berichtigung": "Fuer \"welches Rezept steckt hinter Artikel X\" nach betrieb_key und artikel_key filtern und alle Zeilen zeigen; fuer Zaehlungen fehlt_seit IS NULL setzen und je Anbindung oder count(DISTINCT artikel_key) zaehlen.",
    "quelle": "0155"
   },
@@ -10637,9 +10701,19 @@
    "schwere": "warnung",
    "sicht": "mart.rezept_position",
    "parameter": {},
-   "hinweis": "artikelnummer ist die Artikelnummer des LIEFERANTEN (wie im Einkauf), nicht die der Kasse. Rezepte gelten je Marke, nicht je Betrieb. kosten ist FoodNotifys Wert; Unterrezept-Zeilen tragen oft 0, die Summe der Zeilen ist deshalb nicht die Rezeptkosten.",
-   "berichtigung": "Ueber artikelnummer gegen den Einkauf (mart.einkauf_position) verbinden, nie gegen Kassenartikel. Fuer einen Betrieb die Marke des Betriebs nehmen.",
+   "hinweis": "artikelnummer ist die Artikelnummer des LIEFERANTEN (wie im Einkauf), nicht die der Kasse. Jedes Rezept gehoert in FoodNotify genau einem Betrieb (Wilma Wunder: je Betrieb eine eigene Kopie mit eigener rezept_fn_id) — die Sicht selbst traegt den Betrieb nicht. kosten ist FoodNotifys Wert; Unterrezept-Zeilen tragen oft 0, die Summe der Zeilen ist deshalb nicht die Rezeptkosten.",
+   "berichtigung": "Ueber artikelnummer gegen den Einkauf (mart.einkauf_position) gehen, nicht gegen die Kasse. Fuer die Rezepte EINES Betriebs: rezept_fn_id IN (SELECT rezept_fn_id FROM mart.rezept_betrieb WHERE betrieb_key = … AND fehlt_seit IS NULL), Marke mitnehmen.",
    "quelle": "0132"
+  },
+  {
+   "schluessel": "rezept_betrieb_besitz_nicht_verkauf",
+   "art": "deutung",
+   "schwere": "warnung",
+   "sicht": "mart.rezept_betrieb",
+   "parameter": {},
+   "hinweis": "betrieb ist der Betrieb, dem das Rezept in FoodNotify GEHOERT — nicht der, der es verkauft. Wilma Wunder fuehrt jedes Markenrezept je Betrieb als eigene Kopie (gleicher Name, eigene rezept_fn_id); Aposto fuehrt alle Rezepte bei 5 von 13 Betrieben. Manche Kassen verkaufen Rezepte eines anderen Betriebs (kassenartikel_andere_betriebe).",
+   "berichtigung": "Fuer \"welche Rezepte hat Betrieb X\" nach betrieb_key filtern, fehlt_seit IS NULL. Fuer \"was verkauft Betrieb X\" mart.pos_artikel_rezept nehmen. Rezepte ueber Betriebe hinweg nach Namen vergleichen, nicht nach rezept_fn_id.",
+   "quelle": "0166"
   },
   {
    "schluessel": "rezept_ebenen_menge",
@@ -10783,7 +10857,7 @@
    "schwere": "warnung",
    "sicht": "mart.soll_verbrauch_monat",
    "parameter": {},
-   "hinweis": "Der Soll-Verbrauch umfasst nur verkaufte Artikel mit zugeordnetem UND umrechenbarem Rezept — eine Untergrenze, nie der ganze Verbrauch. Wie viel eingeht, steht in abdeckung_umsatz_pct (oft deutlich unter 100). Rezepteinheiten wie \"Portionierer\" oder \"Stück\" eines Halbfabrikats sind nicht umrechenbar und fehlen. Vorerst nur Wilma Wunder (Kassenzuordnung). Rezept und Zuordnung sind der heutige Stand.",
+   "hinweis": "Der Soll-Verbrauch umfasst nur verkaufte Artikel mit zugeordnetem UND umrechenbarem Rezept — eine Untergrenze, nie der ganze Verbrauch. Wie viel eingeht, steht in abdeckung_umsatz_pct (oft deutlich unter 100). Rezepteinheiten wie \"Portionierer\" oder \"Stück\" eines Halbfabrikats sind nicht umrechenbar und fehlen. Seit 20.11.2026 alle vier Marken (Kassenzuordnung). Rezept und Zuordnung sind der heutige Stand.",
    "berichtigung": "Jede Soll-Zahl mit abdeckung_umsatz_pct nennen (\"deckt X % des Artikelumsatzes ab\"); soll_menge nur je Ware und Einheit summieren; nie als Gesamtverbrauch oder Wareneinsatzquote ausgeben.",
    "quelle": "0159"
   },

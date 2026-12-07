@@ -74,6 +74,16 @@ const POS_ARTIKEL = JSON.parse(readFileSync(
 const POS_ANBINDUNGEN = new Set([1907])
 
 /**
+ * REZEPTE JE BETRIEB (0166) — /api/pos/mapping/{id}/link-targets. Die Form
+ * der Antwort vom 19.11.2026 (Liste ohne Hülle, ganze Rezeptliste des Kontos),
+ * synthetische Werte (src/foodnotify/fixtures/betrieb_rezepte.json). Wie
+ * FoodNotify hängt die Antwort nicht von der Anbindung ab — jede bekannte
+ * Anbindung liefert dieselbe Liste.
+ */
+const BETRIEB_REZEPTE = JSON.parse(readFileSync(
+  new URL('./fixtures/betrieb_rezepte.json', import.meta.url), 'utf8')) as Array<Record<string, unknown> & { recipeId: number }>
+
+/**
  * WARENSTAMM (0157) — synthetische Antwort von /api/{erpId}/products für die
  * Kostenstellen 990302 und 990402 dieser Attrappe. Die FORM ist gemessen an
  * der echten Kostenstelle 7984 (Bar Ballplatz, 19.11.2026), mit
@@ -187,6 +197,10 @@ export function fnMockStarten(opt: FnMockOptionen = {}) {
    */
   const posOhne = new Set<number>()
   let posForm: 'echt' | 'fremd' | 'leer' = 'echt'
+  // Rezepte je Betrieb (0166): ausgelassene Rezepte, Besitzerwechsel, Form.
+  const brOhne = new Set<number>()
+  const brBesitzer = new Map<number, number>()
+  let brForm: 'echt' | 'fremd' | 'leer' | 'doppelt' = 'echt'
   const verzoegert = new Map<string, number>()
   /**
    * Warenstamm (0157), zur Laufzeit umstellbar wie `verbieten()`:
@@ -521,6 +535,15 @@ export function fnMockStarten(opt: FnMockOptionen = {}) {
                 })
             return json({ ...POS_ARTIKEL, _hinweis: undefined, items })
           }
+          const lt = pfad.match(/^\/api\/pos\/mapping\/(\d+)\/link-targets$/)
+          if (lt) {
+            if (!POS_ANBINDUNGEN.has(Number(lt[1]))) break
+            if (brForm === 'fremd') return json({ data: { recipes: BETRIEB_REZEPTE } })
+            const liste = brForm === 'leer' ? []
+              : BETRIEB_REZEPTE.filter(r => !brOhne.has(r.recipeId))
+                  .map(r => (brBesitzer.has(r.recipeId) ? { ...r, restaurantId: brBesitzer.get(r.recipeId) } : r))
+            return json(brForm === 'doppelt' ? [...liste, liste[0]] : liste)
+          }
           const ws = pfad.match(/^\/api\/(\d+)\/products$/)
           if (ws) {
             if (!WARENSTAMM_ERP.has(Number(ws[1]))) break
@@ -639,6 +662,14 @@ export function fnMockStarten(opt: FnMockOptionen = {}) {
     posArtikelOhne: (ids: number[]) => { posOhne.clear(); for (const id of ids) posOhne.add(id) },
     /** Kassenartikel (0155): 'fremd' = recipeId umbenannt, 'leer' = items: [], 'echt' = gemessene Form. */
     posArtikelForm: (form: 'echt' | 'fremd' | 'leer') => { posForm = form },
+    /** Rezepte je Betrieb (0166): diese recipeIds aus der Antwort nehmen (leere Liste = alle zurück). */
+    betriebRezepteOhne: (ids: number[]) => { brOhne.clear(); for (const id of ids) brOhne.add(id) },
+    /** Rezepte je Betrieb (0166): restaurantId eines Rezepts umsetzen (null = zurück auf die Fixture). */
+    betriebRezeptBesitzer: (id: number, restaurantId: number | null) => {
+      if (restaurantId === null) brBesitzer.delete(id); else brBesitzer.set(id, restaurantId)
+    },
+    /** Rezepte je Betrieb (0166): 'fremd' = Objekt statt Liste, 'leer' = [], 'doppelt' = ein Rezept zweimal. */
+    betriebRezepteForm: (form: 'echt' | 'fremd' | 'leer' | 'doppelt') => { brForm = form },
     /** Warenstamm (0157): diese Produkt-ids aus der Antwort nehmen (leere Liste = alle zurück). */
     warenstammOhne: (ids: number[]) => { wsOhne.clear(); for (const id of ids) wsOhne.add(id) },
     /** Warenstamm (0157): unitPrice eines Produkts setzen (null = zurück auf die Fixture). */

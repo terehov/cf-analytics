@@ -38,9 +38,12 @@ Gültigkeit wird als beobachteter Zeitraum (`erstmals_am`/`zuletzt_am`) geführt
 als abgeleitete Eigenschaft (wird von einem anderen Rezept als `sub_recipe` verwendet).
 `meta.weight.loss` steht roh in der Tabelle, seine Bedeutung ist offen (0, 100, null, 1,1038 …).
 
-**Rezepte gelten je Marke** (ein FoodNotify-Mandant je Marke), nicht je Betrieb. Den Bezug zum
+~~**Rezepte gelten je Marke** (ein FoodNotify-Mandant je Marke), nicht je Betrieb. Den Bezug zum
 Betrieb gibt es nur über die Kassenzuordnung (`/api/pos/mapping/…`, `core.pos_artikel`). Die ist
-nicht Teil dieses Schritts.
+nicht Teil dieses Schritts.~~ Nachtrag 07.12.2026: Rezepte liegen je Marke in einem Mandanten, aber
+**jedes Rezept gehört genau einem Betrieb** (Wilma Wunder: je Betrieb eine eigene Kopie). Geladen seit
+`0166` (`core.rezept_betrieb`, `mart.rezept_betrieb`, `datenherkunft.md` „Rezepte je Betrieb"); die
+Kassenzuordnung (`0155`) sagt daneben, welcher Betrieb ein Rezept **verkauft**.
 
 ## 2. Die Artikelnummer
 

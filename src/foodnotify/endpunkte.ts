@@ -167,6 +167,29 @@ export const FN_ENDPUNKTE: FnEndpunkt[] = [
       + 'Katalogpreis je Einheit und mit packagingUnit(s) nur bei Waren mit Lieferantenkatalog gefüllt (7984: 109 '
       + 'von 206; im Testrestaurant nie). baseUnit* sind immer null. Geladen von core.warenstamm_laden() (SQL, 0157), damit der Neuaufbau aus raw derselbe ist.',
   },
+  {
+    key: 'fn:betrieb_rezepte',
+    zweck: 'Welchem Betrieb gehört ein Rezept — die ganze Rezeptliste des Kontos mit restaurantId',
+    // Nach Kassenartikeln (30) und Warenstamm (32), vor den Rezeptlisten (40):
+    // Tagesgeschäft, EIN Aufruf je Marke. Die connectionId kommt beim Einreihen
+    // aus core.kostenstelle (irgendeine Anbindung der Marke — die Antwort hängt
+    // nicht von ihr ab, gemessen 18./19.11.2026 mit 2052 und der Token-Probe).
+    prioritaet: 33,
+    // ~3 MB und ~11 s bei Wilma Wunder; der lange Weg wie fn:pos_artikel.
+    zeitgrenze: 'lang',
+    // Token (0166): am 19.11.2026 an allen vier Marken mit dem Token gemessen (200, gleiche Form).
+    token: {},
+    pfad: p => {
+      const id = pflicht(p, 'connectionId')
+      if (!/^\d+$/.test(id)) throw new Error(`fn:betrieb_rezepte: connectionId "${id}" ist keine Zahl`)
+      return `/api/pos/mapping/${id}/link-targets`
+    },
+    hinweis: 'Gemessen 19.11.2026 (alle vier Marken, Token): keine Hülle, keine Seiten — '
+      + '[{recipeId, title, restaurantId, imagePath, restaurantName, ingredientCount, updatedAt}]; Wilma Wunder '
+      + '13.265 Zeilen, ~3 MB, ~11 s. Jede recipeId genau einmal: ein Rezept gehört genau einem Betrieb '
+      + '(Wilma Wunder: je Betrieb eine eigene Kopie). restaurantId = core.kostenstelle.restaurant_id. '
+      + 'updatedAt ist in seiner Bedeutung ungeprüft. Geladen von core.rezept_betrieb_laden() (SQL, 0166).',
+  },
 
   // --- A2 · Bestellungen und Einkaufspreise — der eigentliche Gewinn ----
   {

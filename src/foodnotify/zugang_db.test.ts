@@ -114,9 +114,9 @@ lauf('Token und Sitzung mit Datenbank', () => {
     }
   })
 
-  test('vor dem ersten Lauf: 24 Zeilen, alle „nie gefragt", Prüfzeile 0 von 0', async () => {
+  test('vor dem ersten Lauf: 28 Zeilen (4 Marken × 7 Token-Einträge seit 0166), alle „nie gefragt", Prüfzeile 0 von 0', async () => {
     const { rows } = await db.query(`SELECT befund, count(*)::int AS n FROM mart.fn_zugang_stand GROUP BY 1`)
-    expect(rows).toEqual([{ befund: 'nie gefragt', n: 24 }])
+    expect(rows).toEqual([{ befund: 'nie gefragt', n: 28 }])
     expect(await pruefzeile()).toEqual({ geprueft: 0, auffaellig: 0 })
   })
 

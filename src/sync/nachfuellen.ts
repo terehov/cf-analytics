@@ -1047,6 +1047,13 @@ export async function foodnotifyNachfuellen(): Promise<number> {
     log.error('nachfüllen warenstamm gescheitert — der Lauf geht weiter', { fehler: String(e) })
   }
 
+  // Rezepte je Betrieb (0166), ebenfalls mit eigenem Fang.
+  try {
+    n += await betriebRezepteNachfuellen()
+  } catch (e) {
+    log.error('nachfüllen rezepte je betrieb gescheitert — der Lauf geht weiter', { fehler: String(e) })
+  }
+
   return n
 }
 
@@ -1099,6 +1106,46 @@ export async function posArtikelNachfuellen(): Promise<number> {
                AND (w.zeitraum_von = $1::date OR w.erledigt_am IS NULL))
      RETURNING posten_id`,
     [heute, zugaenge, fnEndpunkt('fn:pos_artikel').prioritaet])
+  return r.length
+}
+
+/**
+ * Rezepte je Betrieb (0166, Auftrag Eugene 07.12.2026): je Marke mit
+ * Zugangsdaten EIN `fn:betrieb_rezepte` am Tag, im Tagesgeschäft (Phase A,
+ * nachladen = false). Kein Markenschalter: vier Aufrufe je Nacht, und die
+ * Antwort ist die ganze Rezeptliste des Kontos.
+ *
+ * Die connectionId ist nur Pfadbestandteil — die Antwort hängt nicht von ihr
+ * ab (gemessen 18./19.11.2026). Genommen wird die kleinste einer Kostenstelle
+ * mit Betrieb, sonst die kleinste überhaupt; so bleibt sie von Nacht zu Nacht
+ * gleich, solange sich an den Anbindungen nichts ändert. Ohne Anbindung kein
+ * Posten — sichtbar als `ohne anbindung` in mart.rezept_betrieb_stand.
+ *
+ * GESPERRT gegen einen Posten desselben Tages und gegen einen noch offenen
+ * älteren, wie fn:pos_artikel.
+ */
+export async function betriebRezepteNachfuellen(): Promise<number> {
+  const zugaenge = fnZugaenge().map(z => z.schluessel)
+  if (zugaenge.length === 0) return 0
+
+  const { fnEndpunkt } = await import('../foodnotify/endpunkte')
+  const heute = geschaeftstag(new Date())
+  const r = await query(
+    `INSERT INTO sync.warteschlange
+       (endpunkt, zeitraum_von, zeitraum_bis, prioritaet, marke_key, parameter, nachladen)
+     SELECT 'fn:betrieb_rezepte', $1::date, $1::date, $3::int, a.marke_key,
+            jsonb_build_object('connectionId', a.connection_id::text), false
+       FROM (SELECT DISTINCT ON (k.marke_key) k.marke_key, k.connection_id
+               FROM core.kostenstelle k
+               JOIN core.marke m USING (marke_key)
+              WHERE m.schluessel = ANY($2::text[]) AND k.connection_id IS NOT NULL
+              ORDER BY k.marke_key, (k.betrieb_key IS NULL), k.connection_id) a
+      WHERE NOT EXISTS (
+            SELECT 1 FROM sync.warteschlange w
+             WHERE w.endpunkt = 'fn:betrieb_rezepte' AND w.marke_key = a.marke_key
+               AND (w.zeitraum_von = $1::date OR w.erledigt_am IS NULL))
+     RETURNING posten_id`,
+    [heute, zugaenge, fnEndpunkt('fn:betrieb_rezepte').prioritaet])
   return r.length
 }
 
