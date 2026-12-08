@@ -145,14 +145,21 @@ async function artikelSichern(c: PoolClient, stamm: t.ArtikelStamm[]) {
  * in `letzter_fehler`, liegt die Antwort bereits da. Sonst wüchse raw jede
  * Nacht um dieselbe Antwort (Aalen: 300 KB).
  *
- * NICHT FÜR DIE LADENAKTE. Ihr Lader bereinigt das Stammdatenblatt vor der
+ * ~~NICHT FÜR DIE LADENAKTE.~~ Ihr Lader bereinigt das Stammdatenblatt vor der
  * Rohablage (Ausweis- und Krankmeldungsdaten im Lohn-Zweig) — eine Sicherung
- * am Lader vorbei würde genau das umgehen.
+ * am Lader vorbei würde genau das umgehen. **Seit 08.12.2026 mit Ausnahme der
+ * beiden Kassenblatt-Seiten** (`LA_ROH_BEI_LADEFEHLER`): sie führen nur
+ * Umsätze und Personalstunden je Tag, nichts zu Bereinigendes, und ohne die
+ * Rohantwort war der Lesefehler von Wirtshaus am Brühl (Lauf 227) nicht
+ * nachzusehen. HTML geht nach `payload_text`, wie im Lader.
  *
  * Scheitert die Sicherung selbst, wird das gemeldet und nicht geworfen: der
  * Posten ist ohnehin gescheitert, und die Fehlerbehandlung des Workers darf
  * daran nicht abbrechen.
  */
+/** Ladenakte-Seiten, deren Rohantwort auch nach einem Ladefehler gesichert wird (s. u.). */
+export const LA_ROH_BEI_LADEFEHLER: ReadonlySet<string> = new Set(['la:tagesumsatz', 'la:jahresumsatz'])
+
 export async function rohNachLadefehlerSichern(k: {
   quelle: 'lina' | 'foodnotify'
   endpunkt: string
@@ -170,7 +177,9 @@ export async function rohNachLadefehlerSichern(k: {
   /** FoodNotify (0160): über welchen Zugang die Antwort kam. LINA: weglassen (NULL). */
   zugang?: 'sitzung' | 'token' | null
 }): Promise<boolean> {
-  if (istLadenakte(k.endpunkt)) return false
+  const ladenakte = istLadenakte(k.endpunkt)
+  if (ladenakte && !LA_ROH_BEI_LADEFEHLER.has(k.endpunkt)) return false
+  const alsText = ladenakte && typeof k.daten === 'string'
   try {
     const [alt] = await query<{ letzter_fehler: string | null }>(
       `SELECT letzter_fehler FROM sync.warteschlange WHERE posten_id = $1`, [k.postenId])
@@ -181,10 +190,11 @@ export async function rohNachLadefehlerSichern(k: {
     await query(
       `INSERT INTO raw.api_antwort
          (quelle, endpunkt, betrieb_enc_id, zeitraum_von, zeitraum_bis, parameter,
-          http_status, payload, payload_hash, payload_bytes, lauf_id, ladefehler, zugang)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
+          http_status, payload, payload_text, payload_hash, payload_bytes, lauf_id, ladefehler, zugang)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
       [k.quelle, k.endpunkt, k.betriebEncId, k.von, k.bis, JSON.stringify(k.parameter),
-       k.httpStatus, JSON.stringify(k.daten), k.hash, k.bytes, k.laufId, k.fehler, k.zugang ?? null])
+       k.httpStatus, alsText ? null : JSON.stringify(k.daten), alsText ? String(k.daten) : null,
+       k.hash, k.bytes, k.laufId, k.fehler, k.zugang ?? null])
     return true
   } catch (e) {
     log.warn('rohantwort nach ladefehler nicht gesichert', { endpunkt: k.endpunkt, fehler: String(e) })

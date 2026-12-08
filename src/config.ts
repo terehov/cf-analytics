@@ -931,6 +931,14 @@ const Schema = z.object({
    * naechste_probe_ab mit 7; wer den Wert aendert, aendert dort mit.
    */
   FN_ERP_FEHLT_PROBE_TAGE: z.coerce.number().int().min(1).default(7),
+  /**
+   * Warenstamm mit Datenfehler bei FoodNotify (0167): HTTP 500
+   * „NonUniqueResultException" auf fn:warenstamm. Die Kostenstelle wird
+   * markiert und ihr Warenstamm nur noch alle N Tage gefragt; ein Erfolg hebt
+   * die Markierung auf (src/foodnotify/warenstamm_defekt.ts). Dieselbe Frist
+   * wie bei „No Erp Found" — Begründung dort.
+   */
+  FN_WARENSTAMM_DEFEKT_PROBE_TAGE: z.coerce.number().int().min(1).default(7),
 
   /**
    * Nach wie vielen Tagen der Yext-Nachlauf das volle Fenster holt statt der

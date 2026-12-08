@@ -2532,7 +2532,8 @@ je kg/l, der bezahlte je Gebinde.
   waren das Testrestaurant ohne gemeinsame Ware, die echte 7984 ist allein. Die Spalten sind ein Angebot.
 * **`zustand`** in `mart.warenstamm_stand`, in dieser Reihenfolge: `marke nicht aktiv`, `kein zugriff` (letzter
   Posten `kein_zugriff`, `0075`), `erp fehlt` (seit `0164`: FoodNotify kennt die Warenwirtschaft der Kostenstelle
-  nicht mehr, siehe `mart.kostenstelle_ohne_erp` — kein Befund, nicht auffällig), `nie geladen`, `unvollstaendig` (eine Folgeseite meldete eine andere
+  nicht mehr, siehe `mart.kostenstelle_ohne_erp` — kein Befund, nicht auffällig), `quelle defekt` (seit `0167`: HTTP 500
+  „NonUniqueResultException“ auf den Warenstamm, ein Datenfehler bei FoodNotify — nicht auffällig), `nie geladen`, `unvollstaendig` (eine Folgeseite meldete eine andere
   Gesamtzahl), `veraltet` (letzter **vollständiger** Abzug älter als 36 h), `leer`, `ohne betrieb`, `ok`.
 * **Prüfzeile** „FoodNotify-Warenstamm: Kostenstelle einer aktiven Marke ohne vollstaendigen Abzug (36 h) oder
   leer": geprüft = Kostenstellen aktiver Marken mit Zugriff, auffällig = `nie geladen`, `unvollstaendig`,
@@ -2714,3 +2715,18 @@ führt jedes Markenrezept je Betrieb als Kopie; Rezepte über Betriebe vergleich
 **Katalog im selben Zug berichtigt:** Die Kommentare von `rezept_position` und `rezept_stueckliste` sagten
 „je Marke, nicht je Betrieb", sieben Sichten und Fallstricke „vorerst nur Wilma Wunder" (seit 20.11.2026 falsch).
 `mcp/test/katalog.json` aus einem Klon gezogen — **aus Produktion nach dem Deploy neu ziehen**.
+
+## Nachlass je Bon und Warenstamm mit Datenfehler (`0167`, 08.12.2026)
+
+| Sicht | Was neu ist |
+|---|---|
+| `mart.bon_tag` | vier Spalten am Ende: `bons_mit_rabattangabe` (Rechnungen aus Abrufen mit der Spalte „Rabatt“, seit 30.11.2026), `bons_mit_nachlass`, `nachlass_brutto` (gewährter Nachlass in EUR), `bons_mit_nachlass_brutto`. Die drei letzten sind **leer**, wenn `bons_mit_rabattangabe = 0` — unbekannt, nicht null |
+| `mart.warenstamm_stand` | Zustand `quelle defekt`: FoodNotify antwortet auf den Warenstamm jedes Mal mit HTTP 500 „NonUniqueResultException“ (am 08.12.2026 Bar Enchilada Augsburg, 10262). Kein Befund, nicht auffällig; gefragt wird wöchentlich, der Grund steht in `core.kostenstelle.warenstamm_defekt_grund` |
+
+**Die Falle:** Der Nachlass je Bon ist erst ab dem Abruf vom 30.11.2026 bekannt, und LINA liefert ihn nur für neue
+Abrufe — die alten Wochen bleiben ohne. Vollständig ist ein Tag nur bei `bons_mit_rabattangabe = bons`. „Bons mit
+Aktion“ vor dem 30.11.2026 ist weiter nicht beantwortbar (Fallstricke `bon_ohne_nachlass`, `bon_deutung`, berichtigt).
+`bons_brutto` ist schon nach dem Nachlass: Umsatz plus `nachlass_brutto` ist der Listenwert. In den Finanzwegen eines
+Bons steht der Nachlass weiter nicht — die Sperre auf `mart.bon_zahlart_tag` bleibt.
+
+Katalog: `mcp/test/katalog.json` nach dem Deploy aus Produktion neu ziehen.

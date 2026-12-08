@@ -29,6 +29,20 @@ export class ParseFehler extends Error {
 }
 
 /**
+ * „Die letzten Tage" ohne Umsatztabelle (08.12.2026). Eigene Klasse, weil der
+ * Lader sie bei einem GESCHLOSSENEN Betrieb als „keine Daten" liest: Wirtshaus
+ * am Brühl (LINA-ID 26, geschlossen seit 04.10.2026) zeigt seit dem 03.12.2026
+ * eine Seite ohne die Tabelle „Nettoumsätze". Bei einem offenen Betrieb bleibt
+ * es ein Lesefehler — dann hat sich die Seite geändert.
+ */
+export class KassenblattOhneTabelle extends ParseFehler {
+  constructor() {
+    super('Kassenblatt: keine Tabelle mit "Nettoumsätze" gefunden')
+    this.name = 'ParseFehler'
+  }
+}
+
+/**
  * Die BWA hat 77 nummerierte Zeilen. Gemessen am 11.08.2026 an zwei sehr
  * verschiedenen Betrieben (Schlager Cafe Düsseldorf mit 20 Monatsspalten,
  * CONCEPT FAMILY Franchise AG mit 80) — beide Male exakt dieselben 77 Nummern
@@ -505,7 +519,7 @@ export function kassenblattTageLesen(
   html: string, erwartet: { monat: number; jahr: number },
 ): KassenblattMonat {
   const tabelle = tabellen(html).find(t => /Nettoums(ä|&auml;)tze/.test(t))
-  if (!tabelle) throw new ParseFehler('Kassenblatt: keine Tabelle mit "Nettoumsätze" gefunden')
+  if (!tabelle) throw new KassenblattOhneTabelle()
 
   const monat = Number(gewaehlt(tabelle, 'monat'))
   const jahr = Number(gewaehlt(tabelle, 'jahr'))

@@ -182,12 +182,17 @@ export const BETRIEBSBERICHTE: Betriebsbericht[] = [
   }),
   bb({
     bericht: 96, klasse: 'W', stufe: 'A',
-    zweck: 'Rechnungsausgangsbuch: eine Zeile je Bon (ohne Uhrzeit, ohne Nachlaesse)',
+    zweck: 'Rechnungsausgangsbuch: eine Zeile je Bon (ohne Uhrzeit; Nachlass je Bon erst seit dem Abruf vom 30.11.2026)',
     felder: ['Datum', 'Rechnungsnummer', 'Rechnung/Gutschrift', 'Anzahl_Artikel', 'Finanzwege',
              'Brutto', 'Debitor_-_Anschrift', 'Debitor'],
+    // Seit dem Abruf vom 30.11.2026 (rueckwirkend fuer jeden Geschaeftstag): „Rabatt"
+    // („17,90 (100% Personal)") → core.bon.rabatt_betrag/rabatt_name (0167), und
+    // „Rabattgrund", bisher ueberall leer. Optional, weil aeltere Rohantworten sie nicht haben.
+    optional: ['Rabatt', 'Rabattgrund'],
     tabellen: ['core.bon'],
     hinweis: 'Bis Geschaeftstag 17.10.2026 hiess die Spalte „Rechnung/Butschrift" (Tippfehler bei LINA, '
-           + 'berichtigt) — beide Namen gelten, src/lina/feld_alias.ts.',
+           + 'berichtigt) — beide Namen gelten, src/lina/feld_alias.ts. „Rabatt" kommt erst mit dem Abruf '
+           + 'vom 30.11.2026; Bons aus frueheren Abrufen haben rabatt_betrag NULL (unbekannt, nicht 0).',
   }),
   bb({
     bericht: 97, klasse: 'M-Tag', intervall: 3, stufe: 'A', laufenderMonat: true,

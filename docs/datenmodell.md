@@ -2076,3 +2076,18 @@ aufgegeben; die Arbeitslisten schließen ihn aus. Lesbar über `mart.tpapi_fehlt
   Bestand) ändern `core` nicht.
 * Der **Betrieb** wird nicht gespeichert, sondern in `mart.rezept_betrieb` über `core.kostenstelle.restaurant_id`
   abgeleitet — nur, wo die `restaurant_id` genau einem Betrieb gehört (sonst `betrieb uneindeutig`).
+
+## Nachlass je Bon, Warenstamm mit Datenfehler (`0167`, 08.12.2026)
+
+* **`core.bon.rabatt_betrag`** (`numeric(12,2)`) und **`rabatt_name`** (`text`): die Spalte „Rabatt“ von 96, seit dem
+  Abruf vom 30.11.2026. **`NULL` = der Bon stammt aus einem Abruf ohne die Spalte** (unbekannt), `0` = kein Nachlass.
+  Der Betrag ist positiv, auch bei Gutschriften; `brutto` ist schon nach dem Nachlass. `rabatt_name` ist der
+  Klammertext der Kasse, nicht normiert („NeoTaste“, „Neo Taste“), mehrere mit Komma. Für die Abrufe 30.11.–07.12.2026
+  aus raw nachgetragen (218.085 Bons, über den Primärschlüssel — `core.bon` hat keinen Index auf `raw_id`; dieselbe
+  Nachrechnung der `laufnummer` wie in `0161`).
+* **`core.kostenstelle.warenstamm_defekt_seit` / `_zuletzt` / `_grund`**: FoodNotify beantwortet den Warenstamm der
+  Kostenstelle mit HTTP 500 „NonUniqueResultException“. Gesetzt und gelöscht vom Worker
+  (`src/foodnotify/warenstamm_defekt.ts`), beim Deploy aus `sync.aufgabe` der letzten 60 Tage nachgetragen. Gilt nur
+  für den Warenstamm, anders als `erp_fehlt_seit` (`0164`).
+* **`sync.warteschlange.ergebnis = 'quelle_defekt'`**: die Quelle beantwortet die Frage jedes Mal mit demselben
+  Datenfehler. Beantwortet, nicht gescheitert; nicht wiederbelebt, nicht in `mart.posten_aufgegeben`.

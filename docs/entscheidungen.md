@@ -5489,8 +5489,9 @@ Auftrag Eugene: „alles umsetzen, fixen, … dass es heute Nacht gleich sauber 
 * **Die Bon-Summen-Abweichungen von 96 werden quittiert** (Entscheidung 21.11.: stehen lassen) und nicht mehr
   wiederholt gemeldet. Ändert LINA die Zahlen, ist es eine neue Abweichung.
 * **Nicht geändert:** die Bounti-Warnung (24 aktive Mitarbeitende ohne Standort — Pflege in Bounti, nicht im Code)
-  und der Warenstamm von 10262 (HTTP 500 `NonUniqueResultException` bei FoodNotify — echte fehlende Daten; er wird in
-  einigen Nächten zu Recht „endgültig").
+  ~~und der Warenstamm von 10262 (HTTP 500 `NonUniqueResultException` bei FoodNotify — echte fehlende Daten; er wird in
+  einigen Nächten zu Recht „endgültig").~~ **Revidiert 08.12.2026 (`0167`):** gedrosselt wie die toten Kostenstellen,
+  Zustand `quelle defekt` in `mart.warenstamm_stand`.
 
 
 ## 29.11.2026 — Zwei Warnungen, die nur Handarbeit verlangten (`0165`)
@@ -5519,3 +5520,26 @@ gehe nicht. Auftrag Eugene: „auf Ladenebene laden, wenn es möglich ist — un
 * **Kein Markenschalter.** Ein Aufruf je Marke und Nacht kostet nichts; `POS_ARTIKEL_MARKEN`/`WARENSTAMM_MARKEN` waren
   für die Einführung da und stehen inzwischen auf allen vier Marken.
 * **Zustand statt Verlauf in core**, `fehlt_seit` statt Löschen — wie `0155`/`0157`. Der Verlauf liegt in raw.
+
+## 08.12.2026 — Drei Befunde aus Nachtlauf 227 (`0167`)
+
+Auftrag Eugene („alle drei bauen“).
+
+* **Ein Lesefehler ist kein Ausfall.** Die Notbremse (`ABBRUCH_NACH_FEHLERN`) soll eine Gegenstelle schützen, die nicht
+  mehr antwortet. Ein `ParseFehler` heißt, sie hat geantwortet — mit einer Seite, die wir nicht lesen können, und
+  jedes Wiederholen bringt dieselbe. Deshalb zählt er nie; andere Ladefehler zählen beim ersten Auftreten, wie im
+  Abrufpfad. Die Bremse bleibt für echte Ausfälle so empfindlich wie vorher.
+* **Geschlossener Betrieb ohne Umsatztabelle = keine Daten, offener Betrieb = Fehler.** Bei einem offenen Betrieb
+  hieße dieselbe Seite, dass LINA die Seite geändert hat, und das muss auffallen. Maßstab ist
+  `manual.betrieb_schliessung`, nicht `mart.betrieb_status`: der Status kippt erst Wochen nach der Schließung (Wirtshaus
+  am Brühl steht am 08.12.2026 noch auf `operativ`, weil das Kassenblatt bis November Umsatz führte).
+* **Nachlass je Bon nach core, mit `NULL` für „unbekannt“.** LINA liefert die Spalte rückwirkend, aber nur für neue
+  Abrufe; alte Wochen werden nicht neu geholt. Ein `0` für die alten Bons wäre die Aussage „kein Nachlass“ und
+  falsch. Neu geholt wird nichts eigens (die Historie läuft 24 Monate rückwärts und kommt nicht wieder vorbei); was
+  ab 30.11.2026 geholt wurde, ist aus raw nachgetragen. Keine eigene Sicht je Aktion, solange niemand fragt — die Namen
+  sind Freitext der Kasse in mehreren Schreibweisen.
+* **Der Warenstamm von 10262 wird gedrosselt, nicht abgeschaltet** — revidiert die Zeile „Nicht geändert … er wird in
+  einigen Nächten zu Recht ‚endgültig‘“ vom 25.11.2026. Er war endgültig, aber jede Nacht kam ein neuer Posten dazu und
+  stand wieder in der Nachtmeldung, ohne dass jemand etwas tun konnte: der Fehler liegt in FoodNotifys Datenbank.
+  Sichtbar bleibt er als Zustand `quelle defekt` in `mart.warenstamm_stand`; eine Probe je Woche merkt, wenn
+  FoodNotify ihn behebt.

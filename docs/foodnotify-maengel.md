@@ -111,6 +111,10 @@ dem 31.08.2026 für fast jede Bestellung mit HTTP 500. Der Fehlertext lautet `{"
   Bar doppelt hängt — **nicht bewiesen**.
 * In der **Oberfläche** öffnen sich dieselben Bestellungen vollständig (Bestellung 451 intern, Oberflächennummer 645599: 44
   Artikel, 1.587,37 EUR).
+* **Nachtrag 08.12.2026:** derselbe Fehlertext seit mindestens 21.11.2026 auch am **Warenstamm** der Kostenstelle
+  (`fn:warenstamm`, `/api/10262/products` bzw. der Token-Pfad), jede Nacht, über Token und Sitzung. Der Warenstamm der Bar
+  fehlt seitdem ganz (`mart.warenstamm_stand`: `quelle defekt`, `0167`). Passt zur Vermutung oben: ein doppelt hängender
+  Listenartikel.
 
 **Kosten / Risiko.** Rund 25.000 EUR Bar-Einkauf standen ohne Positionen da (`migrations/0135`). Jede Auswertung über Warenpreise
 hätte diese Belege nicht gesehen, ohne Fehlermeldung. Wiederholungen helfen nicht (Bestellung 451 stand nach sechs Wochen weiter

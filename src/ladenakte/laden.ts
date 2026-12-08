@@ -15,7 +15,7 @@ import { inTransaktion, inBloecken, mehrzeilig } from '../db/pool'
 import { log } from '../lib/log'
 import {
   bwaLongtermLesen, stammdatenLesen, monatsspalte, deutscheZahl,
-  kassenblattTageLesen, kassenblattJahreLesen,
+  kassenblattTageLesen, kassenblattJahreLesen, KassenblattOhneTabelle,
 } from './html'
 import { SEITENGROESSE, ZAEHLGROESSE } from './endpunkte'
 
@@ -149,6 +149,14 @@ function zusatzFelder(z: BelegRoh): Record<string, unknown> | null {
 }
 
 // ---------------------------------------------------------------------------
+
+/**
+ * Rückgabe von `laLaden`, wenn die Antwort roh gesichert ist, aber „keine
+ * Daten" heißt (08.12.2026, Kassenblatt eines geschlossenen Betriebs). Der
+ * Worker verbucht den Posten dann als `keine_daten` statt als `ok` mit null
+ * Zeilen. Kein Wurf: ein Wurf rollte die Rohablage mit zurück.
+ */
+export const LA_KEINE_DATEN = -1
 
 export async function laLaden(k: LaKontext): Promise<number> {
   return inTransaktion(async c => {
@@ -789,7 +797,29 @@ async function tagesumsatzSchreiben(
   if (!Number.isInteger(monat) || !Number.isInteger(jahr)) {
     throw new Error(`la:tagesumsatz: monat/jahr fehlen im Posten (${JSON.stringify(k.parameter)})`)
   }
-  const m = kassenblattTageLesen(String(k.daten), { monat, jahr })
+  let m: ReturnType<typeof kassenblattTageLesen>
+  try {
+    m = kassenblattTageLesen(String(k.daten), { monat, jahr })
+  } catch (e) {
+    /*
+     * GESCHLOSSENER BETRIEB OHNE UMSATZTABELLE (08.12.2026): Wirtshaus am
+     * Brühl (LINA-ID 26) ist seit 04.10.2026 geschlossen; seit dem 03.12.2026
+     * zeigt LINA für November und Dezember eine Seite ohne „Nettoumsätze".
+     * Der Worker zählte das als Lesefehler, und weil der Einreihweg jede Nacht
+     * einen weiteren Posten für denselben Monat anlegte, scheiterten in Lauf
+     * 227 zehn davon hintereinander — die LINA-Spur brach ab. Steht der
+     * Betrieb in manual.betrieb_schliessung, ist die Seite eine Antwort:
+     * keine Daten. Bei einem offenen Betrieb bleibt es ein Fehler (dann hat
+     * LINA die Seite geändert, und das muss auffallen).
+     */
+    if (!(e instanceof KassenblattOhneTabelle)) throw e
+    const zu = await c.query(
+      `SELECT 1 FROM manual.betrieb_schliessung WHERE betrieb_key = $1`, [bk])
+    if (zu.rows.length === 0) throw e
+    log.warn('kassenblatt: geschlossener betrieb ohne umsatztabelle — keine daten', {
+      betriebKey: bk, monat, jahr, rawId })
+    return LA_KEINE_DATEN
+  }
 
   /**
    * ERGAENZEN (0147): ein Monat mit LINA-Kasse, der unter der Monatsuebersicht

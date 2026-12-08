@@ -6061,3 +6061,49 @@ Schalter wurde umgelegt, der Katalog nicht. Keiner der Fallstricke verwies auf d
 Schalter oder eine Einschränkung aufhebt, sucht im Katalog nach dem Satz, der sie beschreibt**
 (`grep -r "vorerst nur" migrations/` und `mcp.sicht`, `mcp.fallstrick`). Ein Hinweis „geht nicht" ohne die
 Gegenfrage „womit dann?" schickt jedes Modell in eine Sackgasse.
+
+## Zehn Lesefehler desselben Kassenblatts brachen die LINA-Spur ab (08.12.2026)
+
+**Symptom.** Lauf 227 endete als `abgebrochen`: „LINA: 10 Fehler in Folge — abgebrochen … Nachladen: nicht
+gestartet". Die zehn Fehler (04:45–04:46) waren alle `la:tagesumsatz` mit „ParseFehler: Kassenblatt: keine Tabelle
+mit ‚Nettoumsätze‘ gefunden" — für zwei Monate eines einzigen Betriebs, Wirtshaus am Brühl (LINA-ID 26).
+
+**Ursache.** Drei Dinge zusammen:
+1. Der Betrieb ist seit 04.10.2026 geschlossen; LINAs Seite „Die letzten Tage" zeigt seit dem 03.12.2026 für November
+   und Dezember keine Umsatztabelle mehr. Der Parser warf, zu Recht für einen offenen Betrieb.
+2. Der Einreihweg für den laufenden Monat schloss nur einen Posten **desselben Tages** aus, nicht einen offenen von
+   gestern. Jeder scheiternde Posten bekam jede Nacht einen Bruder: am 08.12.2026 standen zwölf offene Posten für
+   zwei Monate da, und die Warteschlange gab sie hintereinander aus.
+3. Der Worker zählte jeden **Ladefehler** als Erstfehler — auch bei Posten im siebten Versuch. Im Abrufpfad galt seit
+   10.09.2026 „bekannt kaputt zählt nicht", im Ladepfad nie.
+Dazu: die Rohantwort war nicht gesichert. `rohNachLadefehlerSichern()` nahm die Ladenakte ganz aus (wegen des
+Stammdatenblatts), und der Ladenakte-Lader legt raw in derselben Transaktion ab, die der Wurf zurückrollt — die Seite
+war nicht nachzusehen.
+
+**Was es künftig verhindert.** `0167`: ein `ParseFehler` zählt nie als Fehler in Folge, andere Ladefehler nur beim
+ersten Auftreten; der Einreihweg reiht nicht neu ein, solange ein Posten desselben Monats offen ist (die Migration
+löscht die Doppelten); bei einem Betrieb in `manual.betrieb_schliessung` ist die Seite ohne Umsatztabelle „keine
+Daten"; die Rohantwort der beiden Kassenblatt-Seiten wird auch nach einem Ladefehler gesichert. Tests:
+`src/sync/nachtlauf_227.test.ts`, `src/ladenakte/kassenblatt.test.ts`.
+
+**Allgemeine Lehre.** Eine Notbremse muss zwischen „die Gegenstelle antwortet nicht" und „sie antwortet etwas, das wir
+nicht verstehen" unterscheiden. Und ein Einreihweg, der seine Sperre am Datum festmacht, verdoppelt jeden Posten, der
+länger als einen Tag scheitert.
+
+## Der Warenstamm von 10262: jede Nacht ein neuer „endgültiger" Posten (08.12.2026)
+
+**Symptom.** Die Nachtmeldung nannte am 08.12.2026 sechs endgültig aufgegebene und vier wieder versuchte Posten, alle
+`fn:warenstamm` von Bar Enchilada Augsburg (erpId 10262), alle HTTP 500 „NonUniqueResultException".
+
+**Ursache.** Ein Datenfehler in FoodNotifys Datenbank (dieselbe Kostenstelle zeigt ihn seit 31.08.2026 an einzelnen
+Bestellpositionen, `docs/foodnotify-http500.md`), seit mindestens 21.11.2026 auch am Warenstamm. Der Einreihweg legt
+je Kostenstelle und Tag einen Posten an; jeder scheiterte, wurde aufgegeben und dreimal wiederbelebt. Am 25.11.2026
+war entschieden, ihn „zu Recht endgültig" werden zu lassen — übersehen, dass jeden Tag ein neuer dazukommt.
+
+**Was es künftig verhindert.** `0167`: HTTP 500 „NonUniqueResultException" auf `fn:warenstamm` markiert die
+Kostenstelle (`core.kostenstelle.warenstamm_defekt_seit`), schließt den Posten als `quelle_defekt`, und der
+Warenstamm wird nur noch wöchentlich geprobt (`FN_WARENSTAMM_DEFEKT_PROBE_TAGE`). Sichtbar als Zustand
+`quelle defekt` in `mart.warenstamm_stand`. Test: `src/foodnotify/erp_fehlt.test.ts`.
+
+**Allgemeine Lehre.** „Endgültig aufgegeben" ist nur dann ein Endzustand, wenn nichts nachkommt. Ein täglicher
+Einreihweg macht aus einem dauerhaften Fehler eine tägliche Meldung.

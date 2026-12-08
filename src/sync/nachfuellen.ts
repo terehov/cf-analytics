@@ -1195,6 +1195,10 @@ export async function warenstammNachfuellen(): Promise<number> {
         -- Ohne Warenwirtschaft (0164) nur einmal je FN_ERP_FEHLT_PROBE_TAGE.
         AND (k.erp_fehlt_seit IS NULL
              OR k.erp_fehlt_zuletzt < now() - make_interval(days => $4::int))
+        -- Datenfehler bei FoodNotify (0167, HTTP 500 NonUniqueResultException)
+        -- nur einmal je FN_WARENSTAMM_DEFEKT_PROBE_TAGE.
+        AND (k.warenstamm_defekt_seit IS NULL
+             OR k.warenstamm_defekt_zuletzt < now() - make_interval(days => $5::int))
         AND NOT EXISTS (
             SELECT 1 FROM sync.warteschlange w
              WHERE w.endpunkt = 'fn:warenstamm' AND w.marke_key = k.marke_key
@@ -1208,7 +1212,8 @@ export async function warenstammNachfuellen(): Promise<number> {
                  ORDER BY w.erledigt_am DESC LIMIT 1) letzter
              WHERE letzter.ergebnis = 'kein_zugriff')
      RETURNING posten_id`,
-    [heute, zugaenge, fnEndpunkt('fn:warenstamm').prioritaet, config.FN_ERP_FEHLT_PROBE_TAGE])
+    [heute, zugaenge, fnEndpunkt('fn:warenstamm').prioritaet, config.FN_ERP_FEHLT_PROBE_TAGE,
+     config.FN_WARENSTAMM_DEFEKT_PROBE_TAGE])
   return r.length
 }
 
@@ -1862,7 +1867,12 @@ export async function kassenblattNachfuellen(heute: string): Promise<number> {
                WHERE w.endpunkt = 'la:tagesumsatz'
                  AND w.parameter = jsonb_build_object('linaBetriebId', b.lina_betrieb_id::text,
                                                       'monat', $4::text, 'jahr', $5::text)
-                 AND w.zeitraum_bis = $1::date)
+                 -- Ein OFFENER Posten desselben Monats genuegt (08.12.2026): er
+                 -- holt den ganzen Monat bis zum Vortag, gleich an welchem Tag er
+                 -- eingereiht wurde. Ohne das legte jede Nacht einen weiteren an,
+                 -- solange der alte scheiterte — Wirtshaus am Brühl hatte zwoelf
+                 -- offene, zehn davon scheiterten in Lauf 227 hintereinander.
+                 AND (w.zeitraum_bis = $1::date OR w.erledigt_am IS NULL))
        RETURNING posten_id`,
       [heute, `${m}-01`, PRIORITAET_KASSENBLATT_LAUFEND, m.slice(5, 7), m.slice(0, 4)])
     n += r.length

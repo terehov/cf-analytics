@@ -2941,3 +2941,34 @@ Spalte nur in raw.
   `sync.schema_abweichung`. Die allgemeine „verdächtig"-Prüfung gilt für diesen Endpunkt nicht.
 * **Regel 10:** `sync.quelle` `fn:betrieb_rezepte` (Endpunkt) und `core:rezept_betrieb` (`zuletzt_gesehen_am`),
   Prüfzeile in `mart.pruefung_uebersicht`. Tests: `src/foodnotify/betrieb_rezepte_db.test.ts` gegen die Attrappe.
+
+
+## Nachtlauf 227: Ladefehler, Kassenblatt, Warenstamm mit Datenfehler (`0167`, 08.12.2026)
+
+* **Ladefehler und die Notbremse.** Ein Ladefehler heißt: die Gegenstelle hat geantwortet, nur das Schreiben
+  scheiterte. Ein `ParseFehler` (Ladenakte-Seiten, Bestellansicht) zählt seitdem **nie** als Fehler in Folge — die
+  Seite ist bei jedem Abruf dieselbe und sagt nichts über LINAs Erreichbarkeit; eine abgelaufene Sitzung erkennt der
+  Client vorher (`sessionAbgelaufen`). Jeder andere Ladefehler zählt wie im Abrufpfad nur beim ersten Auftreten
+  (`versuche > 1 || wiederbelebt > 0` gilt als bekannt). Vorher zählte jeder Ladefehler als Erstfehler; in Lauf 227
+  brachen zehn Lesefehler desselben Kassenblatts die LINA-Spur ab, das Nachladen lief nicht.
+* **Kassenblatt, laufender Monat:** eingereiht wird nicht mehr, solange ein Posten für denselben Betrieb und Monat
+  offen ist (vorher nur „nicht zweimal am selben Tag" — bei einem scheiternden Posten kam jede Nacht einer dazu).
+* **Kassenblatt eines geschlossenen Betriebs** (Eintrag in `manual.betrieb_schliessung`): eine Seite ohne die Tabelle
+  „Nettoumsätze" (`KassenblattOhneTabelle` in `src/ladenakte/html.ts`) ist „keine Daten". Der Lader gibt
+  `LA_KEINE_DATEN` zurück statt zu werfen — die Rohantwort bleibt so in derselben Transaktion gesichert —, und der
+  Worker verbucht den Posten als `keine_daten`. Bei einem offenen Betrieb bleibt es ein Lesefehler.
+* **Rohantwort nach einem Ladefehler auch für die Ladenakte**, aber nur für die beiden Kassenblatt-Seiten
+  (`LA_ROH_BEI_LADEFEHLER` in `src/sync/laden.ts`: `la:tagesumsatz`, `la:jahresumsatz`), HTML nach `payload_text`.
+  Das Stammdatenblatt bleibt ausgenommen: es wird vor der Rohablage bereinigt.
+* **Bericht 96:** „Rabatt“ und „Rabattgrund“ sind optionale Felder; `bons()` liest „Rabatt“ mit `rabattLesen()` nach
+  `core.bon.rabatt_betrag`/`rabatt_name`, nur wenn die Antwort die Spalte führt (sonst `NULL`). Ein leerer oder
+  unlesbarer Wert bei vorhandener Spalte meldet sich einmal („Rabatt leer oder unlesbar“), ein gefüllter
+  „Rabattgrund“ ebenfalls einmal.
+* **FoodNotify, Warenstamm mit Datenfehler:** HTTP 500 „NonUniqueResultException“ auf `fn:warenstamm`
+  (`istWarenstammDefekt()`, `src/foodnotify/warenstamm_defekt.ts`) wird behandelt wie „No Erp Found“ (`0164`): die
+  Kostenstelle bekommt `core.kostenstelle.warenstamm_defekt_seit`/`_zuletzt`/`_grund`, der Posten schließt als
+  `quelle_defekt` (nicht wiederbelebt, nicht in `mart.posten_aufgegeben`), zählt nicht als Erstfehler, und der
+  Einreihweg fragt den Warenstamm dieser Kostenstelle nur noch je `FN_WARENSTAMM_DEFEKT_PROBE_TAGE` (7). Ein
+  gelungener Warenstamm-Abruf hebt die Markierung auf. Nur der Warenstamm — Bestellungen derselben Kostenstelle
+  laufen weiter.
+

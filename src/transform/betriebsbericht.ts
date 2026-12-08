@@ -404,6 +404,31 @@ export type BonZeile = {
   brutto: number | null
   debitor: string | null
   debitorAnschrift: string | null
+  /**
+   * Nachlass auf dem Bon (Spalte „Rabatt", in 96 seit dem Abruf vom
+   * 30.11.2026 — rückwirkend für jeden Geschäftstag). NULL heißt: die
+   * Antwort hatte die Spalte nicht, NICHT „kein Nachlass"; „0,00" ist 0.
+   */
+  rabattBetrag: number | null
+  /** Der Klammertext („100% Personal", „NeoTaste", auch mehrere mit Komma); NULL ohne Klammer. */
+  rabattName: string | null
+}
+
+/**
+ * „Rabatt" aus 96 lesen (08.12.2026): „17,90 (100% Personal)", „0,00",
+ * „1.234,50 (Auf Haus)". In 288.238 Zeilen aus Produktion (Abrufe 30.11.–
+ * 07.12.2026) passte jede auf dieses Muster; „0,00 (Auf Haus)" kommt vor —
+ * Name ohne Betrag, gilt als Nachlass 0 mit Namen. Unlesbares → beides null,
+ * damit kein geratener Betrag in core landet.
+ */
+export function rabattLesen(v: unknown): { betrag: number | null; name: string | null } {
+  const t = text(v)
+  if (t === null) return { betrag: null, name: null }
+  const m = /^(-?[\d.]+,\d{2})(?:\s+\((.*)\))?$/.exec(t)
+  if (!m) return { betrag: null, name: null }
+  const betrag = Number(m[1]!.replace(/\./g, '').replace(',', '.'))
+  if (!Number.isFinite(betrag)) return { betrag: null, name: null }
+  return { betrag, name: m[2]?.trim() || null }
 }
 
 /**
@@ -425,6 +450,7 @@ export function bons(h: Huelle, artFeld = 'Rechnung/Gutschrift'): BonZeile[] {
       const n = (lauf.get(tag) ?? 0) + 1
       lauf.set(tag, n)
       const fw = text(feld(b, z, 'Finanzwege'))
+      const rabatt = b.felder.includes('Rabatt') ? rabattLesen(feld(b, z, 'Rabatt')) : { betrag: null, name: null }
       out.push({
         geschaeftstag: tag, laufnummer: n,
         rechnungsnummer: ganz(roh(z.Rechnungsnummer)),
@@ -434,6 +460,7 @@ export function bons(h: Huelle, artFeld = 'Rechnung/Gutschrift'): BonZeile[] {
         brutto: zahl(roh(z.Brutto)),
         debitor: text(feld(b, z, 'Debitor')),
         debitorAnschrift: text(feld(b, z, 'Debitor_-_Anschrift')),
+        rabattBetrag: rabatt.betrag, rabattName: rabatt.name,
       })
     }
   }

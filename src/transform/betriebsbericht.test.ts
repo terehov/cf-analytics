@@ -337,6 +337,61 @@ describe('Umbenannte Spalte „Rechnung/Butschrift" → „Rechnung/Gutschrift" 
   })
 })
 
+describe('96: Rabatt und Rabattgrund (seit dem Abruf vom 30.11.2026)', () => {
+  const alt = fixture('report96-duesseldorf-2026-08-15.json').antwort as any
+  const e96 = endpunkt('getReport:96') as any
+
+  /** Die Antwort so, wie LINA sie seit 30.11.2026 liefert: zwei Spalten hinter Brutto. */
+  function mitRabatt(werte: (string | null)[]) {
+    const a = structuredClone(alt)
+    for (const kopf of a.tableHead) {
+      const i = kopf.findIndex((h: any) => h.field === 'Brutto') + 1
+      kopf.splice(i, 0, { id: 98, field: 'Rabatt', header: 'Rabatt', sortable: '' },
+                        { id: 99, field: 'Rabattgrund', header: 'Rabattgrund', sortable: '' })
+    }
+    let n = 0
+    for (const block of a.table) for (const k of Object.keys(block).filter(k => /^\d+$/.test(k))) {
+      block[k].Rabatt = { style: 'text-align: right;', value: werte[n++ % werte.length] }
+      block[k].Rabattgrund = { value: '' }
+    }
+    return a
+  }
+
+  test('rabattLesen: das gemessene Muster, mit und ohne Klammer, Tausenderpunkt, Unfug', () => {
+    expect(bt.rabattLesen('0,00')).toEqual({ betrag: 0, name: null })
+    expect(bt.rabattLesen('17,90 (100% Personal)')).toEqual({ betrag: 17.9, name: '100% Personal' })
+    expect(bt.rabattLesen('0,00 (Auf Haus)')).toEqual({ betrag: 0, name: 'Auf Haus' })
+    expect(bt.rabattLesen('1.234,50 (50% Personal, 100% Personal)'))
+      .toEqual({ betrag: 1234.5, name: '50% Personal, 100% Personal' })
+    expect(bt.rabattLesen('')).toEqual({ betrag: null, name: null })
+    expect(bt.rabattLesen(null)).toEqual({ betrag: null, name: null })
+    expect(bt.rabattLesen('17.90')).toEqual({ betrag: null, name: null })
+    expect(bt.rabattLesen('Personal')).toEqual({ betrag: null, name: null })
+  })
+
+  test('ohne Spalte NULL (unbekannt), mit Spalte 0 oder der Betrag — die übrigen Felder unverändert', () => {
+    const vorher = bt.bons(bt.berichtEntpacken(alt))
+    expect(vorher.every(b => b.rabattBetrag === null && b.rabattName === null)).toBe(true)
+    const nachher = bt.bons(bt.berichtEntpacken(mitRabatt(['0,00', '9,90 (NeoTaste)'])))
+    expect(nachher).toHaveLength(vorher.length)
+    expect(nachher.map(({ rabattBetrag, rabattName, ...rest }) => rest))
+      .toEqual(vorher.map(({ rabattBetrag, rabattName, ...rest }) => rest))
+    expect(nachher.every(b => b.rabattBetrag !== null)).toBe(true)
+    expect(nachher.filter(b => b.rabattName === 'NeoTaste').every(b => b.rabattBetrag === 9.9)).toBe(true)
+    expect(nachher.some(b => b.rabattBetrag === 0 && b.rabattName === null)).toBe(true)
+  })
+
+  test('beide Spalten sind bekannt, aber nicht Pflicht — alte und neue Antworten bestehen', () => {
+    for (const antwort of [alt, mitRabatt(['0,00'])]) {
+      const r = betriebsberichtSchema(e96.felder, e96.dynamisch, e96.intervall, e96.optional).safeParse(antwort)
+      expect(r.success ? '' : JSON.stringify(r.error!.issues)).toBe('')
+    }
+    // Ohne die Liste: so stand es 219-mal bis 08.12.2026.
+    const r = betriebsberichtSchema(e96.felder, e96.dynamisch, e96.intervall).safeParse(mitRabatt(['0,00']))
+    expect(JSON.stringify(r.error?.issues ?? [])).toContain('unbekannte Spalte: Rabatt')
+  })
+})
+
 describe('92: Rabattgrund (seit 27.11.2026)', () => {
   test('leer oder fehlend zählt nicht, ein Wert zählt — sonst ändert die Spalte nichts an den Zeilen', () => {
     const antwort = structuredClone(r92.betriebe[1]!.antwort) as any

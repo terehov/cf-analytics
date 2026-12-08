@@ -36,7 +36,10 @@ import { FnClient, type FnZugangInfo } from '../foodnotify/client'
 import { fnEndpunkt, alsNichtGefundenVerbuchen } from '../foodnotify/endpunkte'
 import { fnLaden, rezeptNichtGefunden } from '../foodnotify/laden'
 import { erpFehltAufheben, erpFehltVerbuchen, istErpFehlt } from '../foodnotify/erp_fehlt'
+import { istWarenstammDefekt, warenstammDefektAufheben, warenstammDefektVerbuchen } from '../foodnotify/warenstamm_defekt'
 import { laden, rohNachLadefehlerSichern } from './laden'
+import { LA_KEINE_DATEN } from '../ladenakte/laden'
+import { ParseFehler } from '../ladenakte/html'
 import { alsIsoDatum, kalendertagInGeschaeftszeitzone, minuteDesTagesInGeschaeftszeitzone, tagDanach } from '../lib/time'
 
 const schlaf = (ms: number) => new Promise(r => setTimeout(r, ms))
@@ -1305,7 +1308,24 @@ async function sitzungOeffnen(
                 laufId, betriebEncId: posten.betrieb_enc_id ?? null,
               })
         } catch (e) {
-          fehler++; stand.fehler++; stand.fehlerInFolge++; stand.erstfehler++
+          fehler++; stand.fehler++
+          /*
+           * WAS ALS FEHLER IN FOLGE ZAEHLT (08.12.2026). Ein Ladefehler heisst:
+           * die Gegenstelle HAT geantwortet, nur unsere Verarbeitung scheiterte.
+           * Bis dahin zaehlte jeder als Erstfehler — in Lauf 227 brachen zehn
+           * Lesefehler desselben Kassenblatts (Wirtshaus am Brühl, je ein
+           * doppelt eingereihter Posten) die LINA-Spur ab, das Nachladen lief
+           * nicht. Jetzt:
+           *   - ParseFehler zaehlt NIE: die Seite ist deterministisch dieselbe,
+           *     ein Wiederholen sagt nichts ueber LINAs Erreichbarkeit. Eine
+           *     abgelaufene Sitzung erkennt der Client vorher (sessionAbgelaufen),
+           *     sie kommt hier nicht als Lesefehler an.
+           *   - jeder andere Ladefehler zaehlt wie im Abrufpfad nur beim ersten
+           *     Auftreten (bekanntKaputt, s. u.).
+           */
+          const bekannt = e instanceof ParseFehler || posten.versuche > 1 || posten.wiederbelebt > 0
+          if (bekannt) stand.wiederholer++
+          else { stand.fehlerInFolge++; stand.erstfehler++ }
           // Die Antwort kam, nur das Schreiben scheiterte — sie wäre mit dem
           // Rollback verloren. Vor dem UPDATE, weil die Sicherung am alten
           // letzter_fehler erkennt, ob sie schon da ist (0136).
@@ -1357,6 +1377,24 @@ async function sitzungOeffnen(
           continue
         }
 
+        /*
+         * Roh gesichert, aber „keine Daten" (08.12.2026): das Kassenblatt eines
+         * geschlossenen Betriebs ohne Umsatztabelle (src/ladenakte/laden.ts).
+         * Derselbe Ausgang wie res.art === 'keine_daten' unten.
+         */
+        if (quelle.art === 'lina' && zeilen === LA_KEINE_DATEN) {
+          keineDaten++; stand.keineDaten++; stand.fehlerInFolge = 0
+          await query(
+            `UPDATE sync.warteschlange
+                SET erledigt_am = now(), in_arbeit_seit = NULL, ergebnis = 'keine_daten',
+                    letzter_fehler = NULL
+              WHERE posten_id = $1`, [posten.posten_id])
+          await protokoll(laufId, epKey, posten, 'keine_daten', res, quellClient)
+          await fortschritt(anbieter, epKey, von, null, res.dauerMs)
+          await standSchreiben(epKey, posten.betrieb_enc_id ?? null, bis, true, null)
+          continue
+        }
+
         ok++; stand.ok++; stand.fehlerInFolge = 0
         if (quelle.art === 'lina' && !istBetriebsbericht(epKey)) stand.konzernOk++
         await query(
@@ -1371,6 +1409,7 @@ async function sitzungOeffnen(
         // Warenwirtschaft" (0164) — die Probe je FN_ERP_FEHLT_PROBE_TAGE
         // findet das, und hier fällt die Markierung.
         if (quelle.art === 'fn') await erpFehltAufheben(quelle.markeKey, extra)
+        if (quelle.art === 'fn' && epKey === 'fn:warenstamm') await warenstammDefektAufheben(quelle.markeKey, extra)
         log.debug('geladen', { endpunkt: epKey, von, zeilen, dauerMs: res.dauerMs })
         await fortschritt(anbieter, epKey, von, zeilen, res.dauerMs)
         await standSchreiben(epKey, posten.betrieb_enc_id ?? null, bis, true, null)
@@ -1731,6 +1770,24 @@ async function sitzungOeffnen(
         uebersprungen++
         log.warn('foodnotify: kostenstelle ohne warenwirtschaft — posten geschlossen', {
           endpunkt: epKey, erpId: extra.erpId, markeKey: quelle.markeKey, sicht: 'mart.kostenstelle_ohne_erp',
+        })
+        await protokoll(laufId, epKey, posten, 'uebersprungen', res, quellClient, res.fehler)
+        continue
+      }
+
+      /**
+       * Warenstamm mit Datenfehler bei FoodNotify (0167): HTTP 500
+       * „NonUniqueResultException" auf fn:warenstamm — jede Nacht dieselbe
+       * Antwort (Bar Enchilada Augsburg, 10262). Wie „No Erp Found": die
+       * Kostenstelle wird markiert, der Posten schliesst als 'quelle_defekt',
+       * der Einreihweg probt einmal je FN_WARENSTAMM_DEFEKT_PROBE_TAGE.
+       * Zaehlt NICHT als Erstfehler (src/foodnotify/warenstamm_defekt.ts).
+       */
+      if (quelle.art === 'fn' && istWarenstammDefekt(epKey, res.status, res.fehler)
+          && await warenstammDefektVerbuchen(posten.posten_id, quelle.markeKey, extra, res.fehler)) {
+        uebersprungen++
+        log.warn('foodnotify: warenstamm mit datenfehler — posten geschlossen', {
+          endpunkt: epKey, erpId: extra.erpId, markeKey: quelle.markeKey, sicht: 'mart.warenstamm_stand',
         })
         await protokoll(laufId, epKey, posten, 'uebersprungen', res, quellClient, res.fehler)
         continue

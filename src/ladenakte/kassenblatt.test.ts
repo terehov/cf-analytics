@@ -7,7 +7,7 @@
  * `mart.umsatz_tag` (Ludwigsburg, LINA-Kasse) und gegen die BWA (Bremen).
  */
 import { describe, expect, test } from 'bun:test'
-import { kassenblattTageLesen, kassenblattJahreLesen, ParseFehler } from './html'
+import { kassenblattTageLesen, kassenblattJahreLesen, ParseFehler, KassenblattOhneTabelle } from './html'
 
 const lies = (name: string) => Bun.file(`src/transform/fixtures/${name}`).text()
 
@@ -95,6 +95,22 @@ describe('kassenblattTageLesen', () => {
     const ohne = BREMEN_08.replace(/<tr[^>]*>\s*<td class="text-center">\s*<\/td>\s*<td class="text-center">\s*Sa, 01\.08\.[\s\S]*?<\/tr>/, '')
     expect(ohne).not.toBe(BREMEN_08)
     expect(() => kassenblattTageLesen(ohne, { monat: 8, jahr: 2026 })).toThrow(/Monatssumme/)
+  })
+
+  test('Seite ohne Umsatztabelle: eigene Klasse, weiter ein ParseFehler mit dem alten Text (08.12.2026)', () => {
+    // Wirtshaus am Brühl, geschlossen: der Lader liest genau diese Klasse bei
+    // einem Betrieb in manual.betrieb_schliessung als „keine Daten".
+    const leer = '<div class="card"><table><tr><td>Keine Daten</td></tr></table></div>'
+    let fehler: unknown
+    try { kassenblattTageLesen(leer, { monat: 12, jahr: 2026 }) } catch (e) { fehler = e }
+    expect(fehler).toBeInstanceOf(KassenblattOhneTabelle)
+    expect(fehler).toBeInstanceOf(ParseFehler)
+    expect(String(fehler)).toBe('ParseFehler: Kassenblatt: keine Tabelle mit "Nettoumsätze" gefunden')
+    // Eine andere Lesestörung bleibt ein gewöhnlicher ParseFehler.
+    let anders: unknown
+    try { kassenblattTageLesen(BREMEN_10, { monat: 9, jahr: 2026 }) } catch (e) { anders = e }
+    expect(anders).toBeInstanceOf(ParseFehler)
+    expect(anders).not.toBeInstanceOf(KassenblattOhneTabelle)
   })
 })
 

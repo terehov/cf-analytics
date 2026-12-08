@@ -7,6 +7,7 @@ import { describe, expect, test } from 'bun:test'
 import { readFileSync } from 'node:fs'
 import { istErpFehlt } from './erp_fehlt'
 import { istRessourcenAbweisung, istRessourcenFehler } from './client'
+import { istWarenstammDefekt } from './warenstamm_defekt'
 
 describe('istErpFehlt', () => {
   test('die gemessene Meldung, so wie der Client sie weiterreicht', () => {
@@ -49,5 +50,27 @@ describe('Einreihweg', () => {
     // Zwei mit Probe je FN_ERP_FEHLT_PROBE_TAGE, Inventuren (Sammelaufruf) ganz.
     expect(quelle.match(/erp_fehlt_zuletzt < now\(\) - make_interval\(days => \$\d::int\)/g)?.length).toBe(2)
     expect(quelle).toContain('AND k.erp_fehlt_seit IS NULL) AS erp_ids')
+  })
+})
+
+describe('istWarenstammDefekt (0167)', () => {
+  const meldung = 'HTTP 500 — NonUniqueResultException: More than one result was found for query although one row or none was expected.'
+  test('500 NonUniqueResultException auf den Warenstamm', () => {
+    expect(istWarenstammDefekt('fn:warenstamm', 500, meldung)).toBe(true)
+  })
+  test('nicht an anderen Endpunkten, nicht bei anderem Status oder Text', () => {
+    // Bestellpositionen haben ihren eigenen Weg (Nachttakt, Ersatzweg 0135).
+    expect(istWarenstammDefekt('fn:bestellpositionen', 500, meldung)).toBe(false)
+    expect(istWarenstammDefekt('fn:warenstamm', 502, meldung)).toBe(false)
+    expect(istWarenstammDefekt('fn:warenstamm', 500, 'HTTP 500 — Internal Server Error')).toBe(false)
+    expect(istWarenstammDefekt('fn:warenstamm', null, meldung)).toBe(false)
+  })
+})
+
+describe('Einreihweg Warenstamm (0167)', () => {
+  const quelle = readFileSync(new URL('../sync/nachfuellen.ts', import.meta.url), 'utf8')
+  test('eine Kostenstelle mit defektem Warenstamm wird nur je Probefrist gefragt', () => {
+    expect(quelle).toMatch(/warenstamm_defekt_zuletzt < now\(\) - make_interval\(days => \$5::int\)/)
+    expect(quelle).toContain('config.FN_WARENSTAMM_DEFEKT_PROBE_TAGE')
   })
 })

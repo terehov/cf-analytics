@@ -623,12 +623,35 @@ export async function betriebsberichtSchreiben(c: PoolClient, k: Kontext): Promi
         { betrieb_key: betriebKey, raw_id: rawId },
         [['geschaeftstag', 'date'], ['laufnummer', 'integer'], ['rechnungsnummer', 'bigint'],
          ['art', 'text'], ['anzahl_artikel', 'integer'], ['finanzwege', 'text[]'],
-         ['brutto', 'numeric'], ['debitor', 'text'], ['debitor_anschrift', 'text']],
+         ['brutto', 'numeric'], ['debitor', 'text'], ['debitor_anschrift', 'text'],
+         ['rabatt_betrag', 'numeric'], ['rabatt_name', 'text']],
         liste.map(z => ({
           geschaeftstag: z.geschaeftstag, laufnummer: z.laufnummer, rechnungsnummer: z.rechnungsnummer,
           art: z.art, anzahl_artikel: z.anzahlArtikel, finanzwege: z.finanzwege, brutto: z.brutto,
           debitor: z.debitor, debitor_anschrift: z.debitorAnschrift,
+          rabatt_betrag: z.rabattBetrag, rabatt_name: z.rabattName,
         })))
+      /*
+       * „Rabatt" (seit dem Abruf vom 30.11.2026, 0167). Führt die Antwort die
+       * Spalte, muss jeder Bon einen lesbaren Betrag haben — „0,00" ist 0. Ein
+       * leerer oder unlesbarer Wert steht in core als NULL und würde dort wie
+       * „Abruf ohne Spalte" aussehen; deshalb einmal melden. „Rabattgrund" wie
+       * in 92 (0165): bisher überall leer, der erste Wert wird einmal gemeldet.
+       */
+      if (h.bloecke.some(b => b.felder.includes('Rabatt'))) {
+        const unlesbar = liste.filter(z => z.rabattBetrag === null).length
+        if (unlesbar > 0) {
+          await abweichungEinmalMelden(c, k.key,
+            { hinweis: 'Rabatt leer oder unlesbar — Format in rabattLesen() pruefen' },
+            { betrieb_key: betriebKey, von, bis, raw_id: rawId, zeilen: unlesbar })
+        }
+      }
+      const grund = h.bloecke.reduce((n, b) => n + b.zeilen.filter(z => bt.text(bt.roh(z.Rabattgrund)) !== null).length, 0)
+      if (grund > 0) {
+        await abweichungEinmalMelden(c, k.key,
+          { hinweis: 'Rabattgrund gefuellt — Spalte in core.bon aufnehmen' },
+          { betrieb_key: betriebKey, von, bis, raw_id: rawId, zeilen: grund })
+      }
       // Die Bons eines Fensters summieren sich zu LINAs eigener Summe
       // (15.08.2026: 519 Bons, 15.920,61 EUR = balanceSumBrutto).
       const summe = liste.reduce((s, z) => s + (z.brutto ?? 0), 0)
