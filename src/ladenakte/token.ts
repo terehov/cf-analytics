@@ -66,12 +66,35 @@ export class KeinBelegarchiv extends Error {
 }
 
 /**
+ * „Die Ordnerseite führt keine Dateiliste" — der Baumknoten hat Ordner, die
+ * Seite des Ordners aber kein eingebettetes `getFilesUrl` (Migration `0168`).
+ *
+ * Gesehen bei zwei Betrieben: Wirtshaus Lautenschlager (LINA 861, abgegeben,
+ * `0133`) und Wirtshaus am Brühl (LINA 26, geschlossen seit 04.10.2026, seit
+ * Lauf 223 am 03.12.2026). Beim Brühl kommen BWA, Stammdaten und
+ * Jahresumsatz weiter — LINA hat nur das Belegarchiv geleert.
+ *
+ * Ob das eine Antwort oder ein Fehler ist, kann diese Datei nicht wissen: bei
+ * einem LAUFENDEN Betrieb hiesse es, LINA hat die Seite umgebaut, und dann
+ * muss es laut scheitern (Regel 10). Deshalb nur die eigene Klasse; die
+ * Entscheidung trifft der Client mit der Liste der geschlossenen Betriebe.
+ * Die Meldung bleibt dieselbe wie vorher, damit bestehende Auswertungen über
+ * `sync.aufgabe.fehler` sie weiter finden.
+ */
+export class OrdnerOhneDateiliste extends Error {
+  constructor(readonly linaBetriebId: string) {
+    super(`getFilesUrl fehlt in der Ordnerseite von Betrieb ${linaBetriebId}`)
+    this.name = 'OrdnerOhneDateiliste'
+  }
+}
+
+/**
  * `wert === null` merkt sich die NEGATIVE Antwort — sonst fragen alle vierzehn
  * Belegarten desselben Betriebs nacheinander denselben Baumknoten ab und
  * bekommen vierzehnmal dieselbe Absage. Mit dem Merker sind es zwei Anfragen
  * je Betrieb und Tag statt achtundzwanzig.
  */
-type Eintrag = { wert: string | null; geholtAm: number }
+type Eintrag = { wert: string | null; geholtAm: number; ohneDateiliste?: boolean }
 const cache = new Map<string, Eintrag>()
 
 /** Für Tests und für den Laufbeginn. */
@@ -123,7 +146,12 @@ export async function belegToken(
   const schluessel = `beleg:${linaBetriebId}`
   const alt = ausCache(schluessel, jetzt)
   if (alt !== undefined) {
-    if (alt === null) throw new KeinBelegarchiv(linaBetriebId)
+    if (alt === null) {
+      // Auch die zweite Absage gemerkt (0168): sonst fragten alle Ordner eines
+      // Betriebs ohne Dateiliste je zweimal dieselbe Seite ab.
+      if (cache.get(schluessel)?.ohneDateiliste) throw new OrdnerOhneDateiliste(linaBetriebId)
+      throw new KeinBelegarchiv(linaBetriebId)
+    }
     return alt
   }
 
@@ -141,7 +169,10 @@ export async function belegToken(
   const html = String((r as { daten: unknown }).daten)
 
   const m = html.match(/getFilesUrl\s*=\s*'([^']+)'/)
-  if (!m) throw new Error(`getFilesUrl fehlt in der Ordnerseite von Betrieb ${linaBetriebId}`)
+  if (!m) {
+    cache.set(schluessel, { wert: null, geholtAm: jetzt, ohneDateiliste: true })
+    throw new OrdnerOhneDateiliste(linaBetriebId)
+  }
   const tok = new URL(m[1], 'https://lina.invalid').searchParams.get('storeId')
   if (!tok) throw new Error(`storeId fehlt in getFilesUrl von Betrieb ${linaBetriebId}`)
 

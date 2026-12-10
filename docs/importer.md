@@ -2972,3 +2972,14 @@ Spalte nur in raw.
   gelungener Warenstamm-Abruf hebt die Markierung auf. Nur der Warenstamm — Bestellungen derselben Kostenstelle
   laufen weiter.
 
+
+## Belegarchiv geschlossener Betriebe (`0168`, 10.12.2026)
+
+* **Ordnerseite ohne Dateiliste.** `belegToken()` wirft `OrdnerOhneDateiliste` (Meldung unverändert „getFilesUrl
+  fehlt in der Ordnerseite von Betrieb …"), wenn die Ordnerseite kein eingebettetes `getFilesUrl` führt, und merkt
+  sich die Absage wie bei `KeinBelegarchiv` — sonst holte jeder Ordner des Betriebs Baumknoten und Seite neu.
+* **`keine_daten` nur für geschlossene Betriebe.** Der Worker setzt zu Beginn des Laufs
+  `client.geschlosseneBetriebe` (LINA-IDs aus `manual.betrieb_schliessung`, `geschlosseneLinaBetriebe()`); nur für
+  sie macht der `LinaClient` aus `OrdnerOhneDateiliste` ein `keine_daten`. Bei jedem anderen Betrieb bleibt es ein
+  Fehler (Regel 10: dann hat LINA die Seite umgebaut). Anlass: Wirtshaus am Brühl, ab Lauf 223 jede Nacht 23–33
+  Erstfehler und damit jeder Lauf `teilweise`.

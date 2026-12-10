@@ -6107,3 +6107,26 @@ Warenstamm wird nur noch wöchentlich geprobt (`FN_WARENSTAMM_DEFEKT_PROBE_TAGE`
 
 **Allgemeine Lehre.** „Endgültig aufgegeben" ist nur dann ein Endzustand, wenn nichts nachkommt. Ein täglicher
 Einreihweg macht aus einem dauerhaften Fehler eine tägliche Meldung.
+
+## Belegarchiv eines geschlossenen Betriebs: jeder Lauf „teilweise" (10.12.2026)
+
+**Symptom.** Die Läufe 223 bis 229 standen alle auf „teilweise" (227 abgebrochen, `0167`). Nach `0167` blieb ein
+Grund übrig: `la:belegzahl` von Wirtshaus am Brühl (LINA 26, geschlossen seit 04.10.2026), 23–33 Fehler je Nacht,
+„getFilesUrl fehlt in der Ordnerseite von Betrieb 26". Daneben stand die Prüfzeile „Belegarchiv: Zaehlung
+ueberfaellig" dauerhaft auf 22: 14 Ordner von Wirtshaus Lautenschlager (abgegeben, `0133`, wird nicht mehr gezählt)
+und 8 vom Brühl.
+
+**Ursache.** LINA hat das Belegarchiv des Brühls ab dem 03.12.2026 geleert: der Baumknoten führt noch Ordner, deren
+Seite aber kein `getFilesUrl` mehr. BWA, Stammdaten und Jahresumsatz kommen weiter. `belegToken()` warf dafür einen
+gewöhnlichen Fehler — jeder Ordner ein neuer Posten, jeder ein Erstfehler. Der Zustand `kein belegarchiv` griff nicht,
+weil er nur Betriebe ohne jede frühere Zählung meint; die alten Zählungen alterten in die Prüfzeile. Lautenschlager
+stand dort seit `0133`, weil „abgegeben" den Einreihweg abschaltete, aber nicht die Prüfung.
+
+**Was es künftig verhindert.** `0168`: `OrdnerOhneDateiliste` in `src/ladenakte/token.ts` (negativ gemerkt), und der
+`LinaClient` macht daraus `keine_daten` — **nur** für Betriebe in `manual.betrieb_schliessung`; bei einem laufenden
+Betrieb bleibt es ein Fehler, weil es dann heißt, LINA hat die Seite umgebaut. Neuer Zustand `geschlossen, archiv zu`
+in `mart.belegarchiv_zulauf` (abgegeben, oder jüngste Zählung der letzten sieben Tage `keine_daten`), aus der
+Prüfzeile ausgeklammert. Test: `src/ladenakte/token_ohne_dateiliste.test.ts`.
+
+**Allgemeine Lehre.** Wer einen Betrieb aus dem Einreihweg nimmt, muss ihn auch aus der Erwartung nehmen — sonst
+wird aus „wir fragen nicht mehr" eine Prüfzeile, die für immer rot steht.

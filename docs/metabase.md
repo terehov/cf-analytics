@@ -843,7 +843,7 @@ den letzten sieben Tagen**. Das Fenster ist Absicht, die Begründung steht in
 `entscheidungen.md`: eine Ausnahme darf ihren Beleg nicht überleben.
 
 Der Zustand ist eng gefasst: nur wo wir auch nichts halten und nie etwas gezählt haben. Ein
-Betrieb, der sein Belegarchiv VERLIERT, steht weiter auf „abzug fehlt" und gehört angesehen.
+Betrieb, der sein Belegarchiv VERLIERT, steht weiter auf „abzug fehlt" und gehört angesehen. (Ausnahme seit `0168`: ein **geschlossener** Betrieb, dessen Zählung `keine_daten` meldet, steht auf `geschlossen, archiv zu`.)
 
 ### Zwei Zeilen in `mart.pruefung_uebersicht`, und eine liest sich anders
 
@@ -2730,3 +2730,20 @@ Aktion“ vor dem 30.11.2026 ist weiter nicht beantwortbar (Fallstricke `bon_ohn
 Bons steht der Nachlass weiter nicht — die Sperre auf `mart.bon_zahlart_tag` bleibt.
 
 Katalog: `mcp/test/katalog.json` nach dem Deploy aus Produktion neu ziehen.
+
+## Belegarchiv geschlossener Betriebe (`0168`, 10.12.2026)
+
+`mart.belegarchiv_zulauf` kennt den Zustand **`geschlossen, archiv zu`**: der Betrieb steht in
+`manual.betrieb_schliessung` und ist entweder abgegeben (wird nicht mehr gefragt, `0133`) oder seine jüngste Zählung
+der letzten sieben Tage endete mit `keine_daten` (LINA hat das Belegarchiv geleert). Er steht **vor** `vollstaendig`,
+weil die alten Zählungen sonst in die Prüfzeile „Belegarchiv: Zaehlung ueberfaellig" altern; diese Zeile klammert ihn
+aus wie `kein belegarchiv`. Die Zeile „Betrieb ohne Belegarchiv" zählt ihn **nicht** — ihre Erwartung (Konstanz)
+bleibt unberührt.
+
+Nachgemessen beim Bau (10.12.2026, gegen Produktion gelesen): „Zaehlung ueberfaellig" fällt mit dem Deploy von 22 auf
+8 (die 14 Ordner von Wirtshaus Lautenschlager), auf 0, sobald eine Zählung des Wirtshauses am Brühl `keine_daten`
+meldet. Geschlossene Betriebe, deren Belege weiter kommen (Aposto Augsburg, Wilma Wunder Recklinghausen — Zählung
+`ok`), bleiben in ihren bisherigen Zuständen. Fällt die Zählung des Brühls ganz aus, altert der Befund nach sieben
+Tagen heraus und er steht wieder in der Prüfzeile — Absicht.
+
+Katalog: `mart.belegarchiv_zulauf` hat keine Körnung im Katalog; kein Abzug nötig.

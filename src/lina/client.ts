@@ -19,7 +19,7 @@ import { eine } from '../db/pool'
 import { LinaSession, sessionAbgelaufen, AnmeldungFehlgeschlagen } from './auth'
 import { schemaFuer } from './schemas'
 import type { Endpunkt } from './endpunkte'
-import { belegToken, bwaHash, stammPfad, berichtPfad, berichtVerwerfen, KeinBelegarchiv } from '../ladenakte/token'
+import { belegToken, bwaHash, stammPfad, berichtPfad, berichtVerwerfen, KeinBelegarchiv, OrdnerOhneDateiliste } from '../ladenakte/token'
 
 export type Ergebnis =
   /**
@@ -121,6 +121,13 @@ export class LinaClient {
   private anmeldungGescheitert = false
   /** Wartezeit vor dem letzten Request — wird zur Prüfbarkeit mitgeschrieben. */
   letzteWartezeitMs = 0
+  /**
+   * LINA-Betriebs-IDs aus `manual.betrieb_schliessung` (Migration `0168`),
+   * gesetzt vom Worker zu Beginn des Laufs. Nur bei ihnen ist eine Ordnerseite
+   * ohne Dateiliste eine Antwort (`keine_daten`); bei jedem anderen Betrieb
+   * bleibt sie ein Fehler. Leer = niemand ist ausgenommen.
+   */
+  geschlosseneBetriebe = new Set<string>()
 
   get budgetVerbraucht() { return this.heuteVerbraucht }
   get budgetUebrig() { return Math.max(0, config.TAGESBUDGET - this.heuteVerbraucht) }
@@ -253,6 +260,16 @@ export class LinaClient {
           pfad = aufgeloest.pfad
         } catch (e) {
           if (e instanceof KeinBelegarchiv) {
+            return { art: 'keine_daten', status: 200, dauerMs: Date.now() - start }
+          }
+          /**
+           * Geschlossener Betrieb, Belegarchiv geleert (0168): Wirtshaus am
+           * Brühl liess ab Lauf 223 jede Nacht 23–33 Belegzählungen scheitern,
+           * jede ein Erstfehler, jeder Lauf damit `teilweise`. Nur für Betriebe
+           * in `manual.betrieb_schliessung` — sonst heisst es, LINA hat die
+           * Seite umgebaut, und das muss laut scheitern.
+           */
+          if (e instanceof OrdnerOhneDateiliste && this.geschlosseneBetriebe.has(e.linaBetriebId)) {
             return { art: 'keine_daten', status: 200, dauerMs: Date.now() - start }
           }
           throw e

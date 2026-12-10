@@ -2091,3 +2091,10 @@ aufgegeben; die Arbeitslisten schließen ihn aus. Lesbar über `mart.tpapi_fehlt
   für den Warenstamm, anders als `erp_fehlt_seit` (`0164`).
 * **`sync.warteschlange.ergebnis = 'quelle_defekt'`**: die Quelle beantwortet die Frage jedes Mal mit demselben
   Datenfehler. Beantwortet, nicht gescheitert; nicht wiederbelebt, nicht in `mart.posten_aufgegeben`.
+
+## Belegarchiv geschlossener Betriebe (`0168`, 10.12.2026)
+
+* **`mart.belegarchiv_zulauf.zustand = 'geschlossen, archiv zu'`** — Betrieb in `manual.betrieb_schliessung`, abgegeben
+  oder mit jüngster Zählung `keine_daten` (sieben Tage). Kein neues Feld, keine Tabelle; beide Sichten
+  (`mart.belegarchiv_zulauf`, `mart.pruefung_uebersicht`) per Textersetzung an der Definition geändert wie in
+  `0098`/`0099`.

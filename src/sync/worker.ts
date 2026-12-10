@@ -444,6 +444,20 @@ const ENDESIGNALE = ['SIGINT', 'SIGTERM'] as const
  */
 const ABSCHLUSSFRIST_MS = 5_000
 
+/**
+ * LINA-Betriebs-IDs der geschlossenen Betriebe (`manual.betrieb_schliessung`,
+ * abgegeben oder nicht) — für den Client, Migration `0168`. Als Text, weil
+ * die Posten die ID als Text tragen (`parameter.linaBetriebId`).
+ */
+export async function geschlosseneLinaBetriebe(): Promise<Set<string>> {
+  const zeilen = await query<{ id: string }>(
+    `SELECT b.lina_betrieb_id::text AS id
+       FROM manual.betrieb_schliessung s
+       JOIN core.betrieb b USING (betrieb_key)
+      WHERE b.lina_betrieb_id IS NOT NULL`)
+  return new Set(zeilen.map(z => z.id))
+}
+
 async function sitzungOeffnen(
   ausloeser: 'zeitplan' | 'manuell' | 'backfill',
   sperreFreigeben: () => Promise<void>,
@@ -452,6 +466,7 @@ async function sitzungOeffnen(
   // Das Tagesbudget gilt über Läufe hinweg, nicht je Prozess — sonst wäre es
   // beim Zeitplan wirkungslos. Begründung in client.ts.
   await client.budgetLaden()
+  client.geschlosseneBetriebe = await geschlosseneLinaBetriebe()
 
   /**
    * Der zweite Quellclient: FoodNotify, ein Client für alle vier Mandanten.
