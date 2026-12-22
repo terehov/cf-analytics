@@ -50,6 +50,91 @@ type FnKontext = {
   zugang?: 'sitzung' | 'token'
 }
 
+/**
+ * Eine Seite der Inventurliste laden (B1, 0170). Eigene Funktion, damit der Test
+ * sie in einer Transaktion ausfuehren kann, die er zurueckrollt.
+ */
+export async function inventurenLaden(
+  c: PoolClient, k: Pick<FnKontext, 'markeKey' | 'von' | 'parameter' | 'daten'>,
+): Promise<number> {
+  const seite = inv.inventurListe(k.daten)
+  let bewegt = 0
+  for (const iv of seite.inventuren) {
+    const ksKey = await kostenstelleKey(c, k.markeKey, iv.erpId)
+    // `alt` liest den Stand VOR dem Upsert (gleicher Snapshot).
+    const r = await c.query<{ neu: boolean; status_neu: boolean; stand_neu: boolean }>(
+      `WITH alt AS (SELECT status, geaendert_am FROM core.inventur
+                     WHERE kostenstelle_key = $1 AND fn_uuid = $2)
+       INSERT INTO core.inventur AS i
+         (kostenstelle_key, fn_uuid, name, art, status, anzahl_positionen, notiz,
+          erstellt_am, geaendert_am)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       ON CONFLICT (kostenstelle_key, fn_uuid) DO UPDATE SET
+         name = EXCLUDED.name,
+         art = EXCLUDED.art,
+         status = EXCLUDED.status,
+         anzahl_positionen = EXCLUDED.anzahl_positionen,
+         notiz = EXCLUDED.notiz,
+         geaendert_am = EXCLUDED.geaendert_am,
+         zuletzt_am = now()
+       RETURNING NOT EXISTS (SELECT 1 FROM alt) AS neu,
+                 i.status IS DISTINCT FROM (SELECT status FROM alt) AS status_neu,
+                 i.geaendert_am IS DISTINCT FROM (SELECT geaendert_am FROM alt) AS stand_neu`,
+      [ksKey, iv.fnUuid, iv.name, iv.art, iv.status, iv.anzahlPositionen, iv.notiz,
+       iv.erstelltAm, iv.geaendertAm])
+    const { neu, status_neu, stand_neu } = r.rows[0]!
+    if (neu || status_neu || stand_neu) bewegt++
+
+    /**
+     * Die Positionen folgen automatisch — Zeitraum ist das Anlagedatum
+     * der Inventur, wie bei Bestellungen das Bestelldatum.
+     *
+     * SPERRE 'offen', sobald der Kopf neu ist oder ein neues
+     * Aenderungsdatum traegt (0170): bis zum 22.12.2026 sperrte der
+     * erledigte Posten fuer immer, und eine Zaehlung, die nach dem ersten
+     * Abruf weiterging, blieb auf dem alten Stand (43 Inventuren).
+     */
+    const tag = (iv.erstelltAm ?? k.von).slice(0, 10)
+    await folgepostenEinreihen(c, k.markeKey, 'fn:inventurpositionen',
+      { uuid: iv.fnUuid, seite: '1' }, tag, 94, neu || stand_neu ? 'offen' : 'alle')
+  }
+
+  /**
+   * WELCHE SEITEN FOLGEN (0170). Die Liste ist nach Anlagedatum
+   * ABSTEIGEND sortiert, Neues steht auf Seite 1.
+   *
+   *   alle übrigen   auf Seite 1, wenn die wöchentliche volle Runde
+   *                  läuft oder FoodNotify mehr Inventuren meldet, als
+   *                  wir halten;
+   *   die nächste    solange eine Seite Neues oder Geändertes trägt.
+   *
+   * SPERRE 'offen', nicht 'alle': bis zum 22.12.2026 wurde Seite 2 genau
+   * einmal geholt (09.08.2026). An jedem Monatsende entstehen bei Wilma
+   * Wunder mehr als 20 Inventuren an einem Tag; was von Seite 1
+   * verdrängt war, kam nie an — 17 fehlten, HTTP 200, kein Fehler.
+   *
+   * VORWÄRTS (2, 3, …): kommt während der Runde eine Inventur dazu,
+   * rutschen die anderen nach hinten und werden doppelt gelesen statt
+   * übersprungen.
+   */
+  const folge = (n: number) => folgepostenEinreihen(c, k.markeKey, 'fn:inventuren',
+    { ...k.parameter, seite: String(n) }, k.von, 95, 'offen')
+  const erpIds = (k.parameter.erpIds ?? '').split(',').filter(Boolean)
+  let alle = false
+  if (seite.aktuelleSeite === 1) {
+    const { rows: [stand] } = await c.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM core.inventur i JOIN core.kostenstelle ks USING (kostenstelle_key)
+        WHERE ks.marke_key = $1 AND ks.erp_id::text = ANY($2::text[])`, [k.markeKey, erpIds])
+    alle = k.parameter.runde === 'voll' || (seite.gesamt ?? 0) > Number(stand!.n)
+  }
+  if (alle) {
+    for (let n = 2; n <= seite.gesamtSeiten; n++) await folge(n)
+  } else if (bewegt > 0 && seite.aktuelleSeite < seite.gesamtSeiten) {
+    await folge(seite.aktuelleSeite + 1)
+  }
+  return seite.inventuren.length
+}
+
 /** Wie viele fachliche Zeilen stecken in der Antwort? */
 export function zeilenZaehlen(daten: unknown): number {
   // Eine Seite der Oberflaeche (fn:bestellansicht, 0135): ob sie Zeilen hat,
@@ -694,57 +779,7 @@ export async function fnLaden(k: FnKontext): Promise<number> {
        * wird deshalb je ZEILE aufgelöst, nicht aus dem Posten-Parameter.
        */
       case 'fn:inventuren': {
-        const seite = inv.inventurListe(k.daten)
-        for (const iv of seite.inventuren) {
-          const ksKey = await kostenstelleKey(c, k.markeKey, iv.erpId)
-          await c.query(
-            `INSERT INTO core.inventur
-               (kostenstelle_key, fn_uuid, name, art, status, anzahl_positionen, notiz,
-                erstellt_am, geaendert_am)
-             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-             ON CONFLICT (kostenstelle_key, fn_uuid) DO UPDATE SET
-               name = EXCLUDED.name,
-               art = EXCLUDED.art,
-               status = EXCLUDED.status,
-               anzahl_positionen = EXCLUDED.anzahl_positionen,
-               notiz = EXCLUDED.notiz,
-               geaendert_am = EXCLUDED.geaendert_am,
-               zuletzt_am = now()`,
-            [ksKey, iv.fnUuid, iv.name, iv.art, iv.status, iv.anzahlPositionen, iv.notiz,
-             iv.erstelltAm, iv.geaendertAm])
-
-          /**
-           * Die Positionen folgen automatisch — Zeitraum ist das Anlagedatum
-           * der Inventur, wie bei Bestellungen das Bestelldatum.
-           *
-           * `seite: '1'` steht seit dem 13.08.2026 im Parameter, weil der
-           * Endpunkt blättert. Das ändert zugleich den Idempotenzschlüssel:
-           * `folgepostenEinreihen` vergleicht das ganze Parameter-JSON, und
-           * die alten Posten tragen nur `{uuid}`. Jede Inventur, deren
-           * Kopfseite erneut geladen wird, bekommt damit EINMAL einen frischen
-           * Positionsposten — genau der Nachlauf, den die neun bei 800
-           * abgeschnittenen Inventuren brauchen. Wer alle 358 auf einmal
-           * nachziehen will, nimmt `bun run einreihen --foodnotify-inventurpositionen`.
-           */
-          const tag = (iv.erstelltAm ?? k.von).slice(0, 10)
-          await folgepostenEinreihen(c, k.markeKey, 'fn:inventurpositionen',
-            { uuid: iv.fnUuid, seite: '1' }, tag, 94)
-        }
-
-        /**
-         * Wie bei fn:bestellungen: Seite 1 reiht alle übrigen Seiten auf
-         * einmal ein, RÜCKWÄRTS (neueste zuerst). erpIds wird auf jeder
-         * Folgeseite mitgeführt — endpunkte.ts baut den Pfad rein aus dem
-         * Posten-Parameter, ohne Datenbankzugriff.
-         */
-        if (seite.aktuelleSeite === 1) {
-          const erpIds = k.parameter.erpIds ?? ''
-          for (let n = seite.gesamtSeiten; n >= 2; n--) {
-            await folgepostenEinreihen(c, k.markeKey, 'fn:inventuren',
-              { erpIds, seite: String(n) }, k.von, 95)
-          }
-        }
-        return seite.inventuren.length
+        return await inventurenLaden(c, k)
       }
 
       case 'fn:inventurpositionen': {
@@ -809,7 +844,7 @@ export async function fnLaden(k: FnKontext): Promise<number> {
          * Zeitraum ist der des auslösenden Postens: alle Seiten einer
          * Inventur gehören zu deren Anlagedatum, nicht zu heute.
          *
-         * SPERRMODUS 'offen' — die einzige Stelle mit diesem Modus, und der
+         * SPERRMODUS 'offen' — der
          * Grund steht ausführlich bei `folgepostenEinreihen()`. Kurz: eine
          * Inventur wird MEHRFACH nachgezogen (jede Kopfänderung löst einen
          * Zyklus aus), und mit der Alle-Posten-Sperre bliebe ab dem zweiten

@@ -35,8 +35,8 @@
  *                               je Nacht, neueste zuerst
  *   --foodnotify                die vier Organisationsposten laufen täglich
  *                               mit (`foodnotifyNachfuellen`)
- *   --foodnotify-inventuren     `inventurenNachfuellen()` zieht die letzte
- *                               Seite je Marke bei jedem Lauf nach und baut
+ *   --foodnotify-inventuren     `inventurenNachfuellen()` holt Seite 1
+ *                               je Marke bei jedem Lauf, woechentlich alle, und baut
  *                               die erpIds-Liste live aus `core.kostenstelle`
  *
  * Bis dahin stand hier, die Historien-Backfills blieben ausdrücklich
@@ -185,11 +185,9 @@ if (process.argv.includes('--foodnotify')) {
  *       bleiben, kein Nebeneffekt des A1-Durchstichs.
  *
  *       SEIT 05.08.2026 BRAUCHT MAN DIESEN SCHALTER NICHT MEHR ZWINGEND:
- *       `sync/nachfuellen.ts` zieht die jeweils letzte Inventurseite je
- *       Marke bei jedem Lauf selbst nach (inventurenNachfuellen). Solange
- *       noch nie Inventuren geholt wurden, IST die letzte Seite die erste
- *       — der laufende Abgleich stößt damit dieselbe Kette an wie dieser
- *       Schalter. Er bleibt für den Fall, dass man den Durchstich sofort
+ *       `sync/nachfuellen.ts` holt Seite 1 je Marke bei jedem Lauf selbst
+ *       (inventurenNachfuellen) und wöchentlich alle Seiten — dieselbe
+ *       Kette wie dieser Schalter. Er bleibt für den Fall, dass man den Durchstich sofort
  *       und ohne auf den nächsten Sync-Lauf zu warten haben will.
  *
  *       Setzt core.kostenstelle voraus (aus --foodnotify bzw. dem

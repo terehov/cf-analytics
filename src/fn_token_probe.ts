@@ -107,7 +107,7 @@ export const ERLAUBT_TOKEN: { name: string; re: RegExp }[] = [
   { name: 'bestellungen', re: /^\/api\/\d+\/shop-order\/paginate\?page=1&page_size=25&order_by=timeCreated&order_direction=ASC$/ },
   { name: 'bestellung', re: /^\/api\/\d+\/shop-order\/\d+$/ },
   { name: 'bestellpositionen', re: /^\/api\/\d+\/shop-order\/\d+\/change\?order_by=name$/ },
-  { name: 'inventuren', re: /^\/api\/erp\/stocktakings\?page=1&order_by=timeCreated&order_direction=ASC&erpIds%5B%5D=\d+$/ },
+  { name: 'inventuren', re: /^\/api\/erp\/stocktakings\?page=1&order_by=timeCreated&order_direction=DESC&erpIds%5B%5D=\d+$/ },
   { name: 'warenstamm', re: /^\/api\/\d+\/products\?page=1&page_size=1000$/ },
   { name: 'pos_artikel', re: /^\/api\/pos\/mapping\/\d+\/articles$/ },
 ]
@@ -141,7 +141,7 @@ export const TOKEN_PFADE: TokenPfad[] = [
   { key: 'bestellungen', register: 'fn:bestellungen', vorlage: '/api/{erpId}/shop-order/paginate?page=1&page_size=25&order_by=timeCreated&order_direction=ASC' },
   { key: 'bestellung', register: 'fn:bestellung', vorlage: '/api/{erpId}/shop-order/{orderId}' },
   { key: 'bestellpositionen', register: 'fn:bestellpositionen', vorlage: '/api/{erpId}/shop-order/{orderId}/change?order_by=name' },
-  { key: 'inventuren', register: 'fn:inventuren', vorlage: '/api/erp/stocktakings?page=1&order_by=timeCreated&order_direction=ASC&erpIds%5B%5D={erpId}' },
+  { key: 'inventuren', register: 'fn:inventuren', vorlage: '/api/erp/stocktakings?page=1&order_by=timeCreated&order_direction=DESC&erpIds%5B%5D={erpId}' },
   { key: 'warenstamm', register: 'fn:warenstamm', vorlage: '/api/{erpId}/products?page=1&page_size=1000' },
   { key: 'pos_artikel', register: 'fn:pos_artikel', vorlage: '/api/pos/mapping/{connectionId}/articles' },
 ]

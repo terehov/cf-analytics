@@ -2996,3 +2996,19 @@ Spalte nur in raw.
 * **Reihenfolge der Liste, nachgemessen 22.12.2026:** FoodNotify liefert die NEUESTEN Inventuren auf Seite 1, trotz
   `order_direction=ASC`, und die Seitenangabe steht unter `pagination`, nicht unter `payload.pagination`. Der
   Einreihweg holt deshalb immer Seite 1 — im Ergebnis richtig, aber aus anderem Grund, als sein Kommentar sagt.
+
+## Inventurliste: welche Seiten der Lauf holt (`0170`, 22.12.2026)
+
+`fn:inventuren` liefert je Marke 20 Inventuren je Seite, neueste zuerst — unabhängig von `order_direction` (gemessen
+22.12.2026, `ASC` und `DESC` gleich). ~~„Die letzte Seite je Marke"~~ war falsch.
+
+| Wann | Was |
+|---|---|
+| jede Nacht | Seite 1 |
+| FoodNotifys `totalItems` > unser Bestand derselben Kostenstellen | alle Seiten |
+| eine Seite trägt Neues, einen neuen Status oder ein neues Änderungsdatum | die nächste Seite |
+| 6,5 Tage nach der letzten vollen Runde (`runde: 'voll'`) | alle Seiten, rund 31 Aufrufe für alle vier Marken |
+
+Folgeseiten sperren nur gegen **offene** Posten und laufen vorwärts: kommt währenddessen eine Inventur dazu, wird eine
+doppelt gelesen statt übersprungen. Die Positionen einer Inventur werden neu geholt, wenn ihr `timeModified` neuer ist
+als unser Abruf (sofort beim Laden der Liste, sonst über `inventurpositionenNachziehen()`).

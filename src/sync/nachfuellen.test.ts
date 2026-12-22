@@ -289,19 +289,6 @@ lauf('nachfuellen — Inventuren', () => {
     return m.marke_key
   }
 
-  /** Eine Inventurantwort in der erp-Hülle ablegen, wie raw sie speichert. */
-  const antwortAblegen = async (markeKey: number, seiten: number, hash: string) => {
-    await db.query(
-      `INSERT INTO raw.api_antwort
-         (quelle, endpunkt, parameter, http_status, payload, payload_hash, payload_bytes)
-       VALUES ('foodnotify', 'fn:inventuren', $1::jsonb, 200, $2::jsonb, $3, 1)`,
-      [JSON.stringify({ erpIds: '10483,10484', seite: '1', markeKey }),
-       // Die erp-Hülle: payload.pagination.totalPages — NICHT page_count.
-       JSON.stringify({ payload: { pagination: { currentPage: 1, totalPages: seiten,
-                                                 totalItems: seiten * 25 }, data: [] } }),
-       hash])
-  }
-
   test('EIN Posten je Marke, nicht einer je Kostenstelle', async () => {
     /**
      * Der Kern des Unterschieds: `fn:inventuren` bündelt alle
@@ -322,40 +309,25 @@ lauf('nachfuellen — Inventuren', () => {
     expect(markeKey).toBeGreaterThan(0)
   })
 
-  test('ohne bisherige Antwort ist Seite 1 der Einstieg', async () => {
+  test('immer Seite 1, und einmal je Woche als volle Runde (0170)', async () => {
     /**
-     * Solange nie Inventuren geholt wurden, IST die letzte Seite die
-     * erste. Das ist der Grund, warum der laufende Abgleich denselben
-     * Durchstich anstößt wie der Backfill-Schalter: Seite 1 reiht beim
-     * Laden alle Folgeseiten ein.
+     * FoodNotify liefert das Neueste zuerst. Bis zum 22.12.2026 hielt der Code
+     * die LETZTE Seite für die neueste und kam nur durch einen Rückfall auf 1.
      */
     await lageAufbauen()
     const { foodnotifyNachfuellen } = await import('./nachfuellen')
-    await foodnotifyNachfuellen()
-
-    const { rows } = await db.query(`
-      SELECT parameter->>'seite' AS seite FROM sync.warteschlange
-       WHERE endpunkt = 'fn:inventuren' AND erledigt_am IS NULL`)
-    expect(rows.map(r => r.seite)).toEqual(['1'])
-  })
-
-  test('die Seitenzahl kommt aus pagination.totalPages, nicht aus page_count', async () => {
-    /**
-     * Die Falle mit dem stillen Fehlschlag: `/api/erp/*` liefert die
-     * erp-Hülle, `/api/{erpId}/*` die flache. Griffe der Code an die
-     * falsche Stelle, käme NULL statt eines Fehlers — der Abgleich bliebe
-     * für immer auf Seite 1 und holte nie die neuesten Zählungen.
-     */
-    const markeKey = await lageAufbauen()
-    await antwortAblegen(markeKey, 12, 'inv-a')
-
-    const { foodnotifyNachfuellen } = await import('./nachfuellen')
-    await foodnotifyNachfuellen()
-
-    const { rows } = await db.query(`
-      SELECT parameter->>'seite' AS seite FROM sync.warteschlange
-       WHERE endpunkt = 'fn:inventuren' AND erledigt_am IS NULL`)
-    expect(rows.map(r => r.seite)).toEqual(['12'])
+    const lauf = async () => {
+      await foodnotifyNachfuellen()
+      const { rows } = await db.query(`
+        SELECT parameter->>'seite' AS seite, parameter->>'runde' AS runde FROM sync.warteschlange
+         WHERE endpunkt = 'fn:inventuren' AND erledigt_am IS NULL`)
+      await db.query(`UPDATE sync.warteschlange SET erledigt_am = now(), ergebnis = 'ok' WHERE erledigt_am IS NULL`)
+      return rows
+    }
+    expect(await lauf()).toEqual([{ seite: '1', runde: 'voll' }])
+    expect(await lauf()).toEqual([{ seite: '1', runde: null }])
+    await db.query(`UPDATE sync.warteschlange SET erledigt_am = now() - interval '7 days' WHERE endpunkt = 'fn:inventuren'`)
+    expect(await lauf()).toEqual([{ seite: '1', runde: 'voll' }])
   })
 
   test('solange ein Posten offen ist, kommt kein zweiter dazu', async () => {

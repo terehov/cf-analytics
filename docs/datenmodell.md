@@ -2104,3 +2104,9 @@ aufgegeben; die Arbeitslisten schließen ihn aus. Lesbar über `mart.tpapi_fehlt
 
 Markierung wie `erp_fehlt_*` (`0164`) und `warenstamm_defekt_*` (`0167`), aber nur für die Inventuren: 403 gilt je
 Endpunkt — der Warenstamm derselben Kostenstelle 11805 antwortet weiter.
+
+## Index `raw.api_antwort_fn_inventurseite_idx` entfernt (`0170`, 22.12.2026)
+
+Aus `0123`. Seine Bedingung suchte `payload.payload.pagination`, die Inventurliste führt `payload.pagination` — er war
+immer leer (8 kB je Monat). Die Abfrage, für die er gedacht war, gibt es nicht mehr. `mart.inventur_vollstaendigkeit`
+sucht nur in den letzten 30 Tagen und braucht keinen.

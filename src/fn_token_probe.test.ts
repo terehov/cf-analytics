@@ -66,7 +66,7 @@ describe('Erlaubt- und Sperrliste', () => {
     for (const [p, name] of faelle) expect(pfadErlaubtFuer('token', p)).toEqual({ ok: true, muster: name })
     // Die Registerform selbst, damit eine Änderung im Register hier auffällt.
     expect(registerPfad.bestellungen(7984)).toBe('/api/7984/shop-order/paginate?page=1&page_size=25&order_by=timeCreated&order_direction=ASC')
-    expect(registerPfad.inventuren(7984)).toBe('/api/erp/stocktakings?page=1&order_by=timeCreated&order_direction=ASC&erpIds%5B%5D=7984')
+    expect(registerPfad.inventuren(7984)).toBe('/api/erp/stocktakings?page=1&order_by=timeCreated&order_direction=DESC&erpIds%5B%5D=7984')
     expect(registerPfad.warenstamm(7984)).toBe('/api/7984/products?page=1&page_size=1000')
   })
 
@@ -199,7 +199,7 @@ function attrappe(sonder: Record<string, Fall> = {}) {
       payload: { order_by: 'timeCreated', order_direction: 'ASC', current_page: 1, current_page_size: 25, page_count: 3, total_count: 60, data: [{ id: 555 }] } } },
     '/api/7984/shop-order/555': { body: { errors: [], code: 200, isError: false, payload: { id: 555, markedShopOrder: { total: 1 } } } },
     '/api/7984/shop-order/555/change?order_by=name': { status: 403, body: { message: `This endpoint does not support scope-limited tokens. ${echo}` } },
-    '/api/erp/stocktakings?page=1&order_by=timeCreated&order_direction=ASC&erpIds%5B%5D=7984': { status: 403, body: { message: 'This endpoint does not support scope-limited tokens.' } },
+    '/api/erp/stocktakings?page=1&order_by=timeCreated&order_direction=DESC&erpIds%5B%5D=7984': { status: 403, body: { message: 'This endpoint does not support scope-limited tokens.' } },
     '/api/7984/products?page=1&page_size=1000': { body: { errors: [], code: 200, isError: false, payload: { current_page: 1, current_page_size: 1000, page_count: 1, total_count: 1, data: [{ id: 1, unitPrice: 2 }] } } },
     '/api/pos/mapping/2052/articles': { body: { items: [{ plu: '100', recipeId: 42 }], ingestIssues: [] } },
   }

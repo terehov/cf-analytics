@@ -60,6 +60,8 @@ describe('Pfadbau', () => {
     const p = fnEndpunkt('fn:inventuren').pfad({ erpIds: '10483,10484', seite: '2' }, null)
     expect(p.startsWith('/api/erp/stocktakings?')).toBe(true)
     expect(p).toContain('page=2')
+    // Neueste zuerst — darauf verlässt sich der Lader (0170).
+    expect(p).toContain('order_direction=DESC')
     // URLSearchParams kodiert die eckigen Klammern — das ist Absicht (Symfony-Backend).
     expect(p).toContain('erpIds%5B%5D=10483')
     expect(p).toContain('erpIds%5B%5D=10484')

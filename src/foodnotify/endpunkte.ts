@@ -260,7 +260,9 @@ export const FN_ENDPUNKTE: FnEndpunkt[] = [
       const erpIds = pflicht(p, 'erpIds').split(',').filter(Boolean)
       if (erpIds.length === 0) throw new Error('fn:inventuren: erpIds im Posten ist leer')
       const seite = pflicht(p, 'seite')
-      const q = new URLSearchParams({ page: seite, order_by: 'timeCreated', order_direction: 'ASC' })
+      // DESC ist, was FoodNotify ohnehin liefert: bis 0170 stand hier ASC, und es kam trotzdem das
+      // Neueste zuerst (gemessen 22.12.2026, beide Richtungen gleich). Der Lader verlaesst sich darauf.
+      const q = new URLSearchParams({ page: seite, order_by: 'timeCreated', order_direction: 'DESC' })
       for (const id of erpIds) q.append('erpIds[]', id)
       return `/api/erp/stocktakings?${q}`
     },

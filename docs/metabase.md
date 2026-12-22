@@ -2755,3 +2755,10 @@ Katalog: `mart.belegarchiv_zulauf` hat keine Körnung im Katalog; kein Abzug nö
 über 36 Stunden kein gelungener Abruf und seither mindestens ein gescheiterter. Ergänzt `mart.quelle_zulauf`, das über
 alle Marken misst. `kostenstellen_ohne_zugriff` nennt bei den Inventuren, wen FoodNotify verweigert. Keine Karte; in der
 Nachtmeldung als „FoodNotify je Marke".
+
+## Vollständigkeit der Inventuren (`0170`, 22.12.2026)
+
+`mart.inventur_vollstaendigkeit`, eine Zeile je Marke: `gemeldet` (FoodNotifys Gesamtzahl aus dem jüngsten Abruf) gegen
+`geladen`, dazu `zaehlung_veraltet`. Erwartung nach dem Nachtlauf: `zustand = 'ok'`. **Bis zum ersten Lauf mit `0170`
+waren die Schwundzahlen von Wilma Wunder ab August 2026 unvollständig** — 17 Inventuren fehlten, elf abgeschlossene
+galten als offen; danach ändern sich diese Monate. `gemeldet` zählt auch Testläufe und abgebrochene Inventuren.

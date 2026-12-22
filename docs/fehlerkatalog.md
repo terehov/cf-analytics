@@ -6159,3 +6159,27 @@ Zahl heißt: drei dürfen den vierten verdecken.
 **Ursache.** FoodNotify liefert sie ohne Positionen; bei jeder Änderung ihres Listeneintrags wird sie neu geholt und
 jedes Mal neu gemeldet. **Was es künftig verhindert.** `fn:bestellpositionen` meldet dieselbe Bestellung nur einmal,
 auch nach dem Quittieren (`src/foodnotify/laden.ts`). Listen, die jede Nacht kommen, melden weiter jedes Mal.
+
+## 17 Inventuren fehlten, 43 Zählungen waren veraltet (22.12.2026)
+
+**Symptom.** Keines. FoodNotify meldete für Wilma Wunder 423 Inventuren, `core.inventur` hielt 406. Die 17 lagen alle an
+Monatsenden: 31.08. (11), 30.09. (4), 31.10. (1), 30.11. (1). Beim Vergleich der ganzen Liste kamen zwei Befunde dazu:
+16 vorhandene Inventuren standen auf einem alten Status (elf davon bei FoodNotify abgeschlossen, bei uns offen oder in
+Prüfung — sie fehlten damit in `mart.inventur_schwund`), und 43 über alle Marken trugen eine Zählung, die nach unserem
+Abruf noch geändert worden war (Küche Karlsruhe September: 14.013 statt 14.039 EUR).
+
+**Ursache, drei Teile.** (1) Die Liste kommt neueste zuerst, 20 je Seite. Der Nachtlauf holte Seite 1; Folgeseiten reihte
+der Lader mit Sperre gegen **alle** früheren Posten ein, also je Seitenzahl genau einmal — Seite 2 zuletzt am 09.08.2026.
+Entstehen an einem Tag mehr als 20 Inventuren, fällt der Rest durch. (2) Dieselbe Sperre galt für die Positionen: wer nach
+dem ersten Abruf weiterzählte, wurde nicht neu geholt, denn die Nachholung verglich nur die **Anzahl** der Zeilen, und die
+bleibt gleich. (3) Der Einreihweg hielt die **letzte** Seite für die neueste und suchte die Seitenzahl unter
+`payload.payload.pagination`; sie steht unter `payload.pagination`. Der Fehlgriff ergab still Seite 1 — zufällig die
+richtige. Der Test dazu war grün, weil er die falsche Hülle selbst ablegte.
+
+**Was es künftig verhindert.** `0170`: Seite 1 zieht alle Seiten nach, wenn FoodNotify mehr meldet als wir halten; sonst
+wird geblättert, solange eine Seite Neues oder Geändertes trägt; einmal je Woche kommt die ganze Liste. Ein neues
+Änderungsdatum holt die Zählung neu. `mart.inventur_vollstaendigkeit` vergleicht FoodNotifys Gesamtzahl mit unserem
+Bestand, die Nachtmeldung führt es als „Inventuren vollständig". Test: `src/foodnotify/inventur_seiten_db.test.ts`.
+
+**Allgemeine Lehre.** Zulauf ist nicht Vollständigkeit. Nennt eine Quelle ihre eigene Gesamtzahl, gehört sie gegen den
+Bestand gehalten — sie stand hier in jeder Antwort seit August.

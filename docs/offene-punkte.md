@@ -3205,8 +3205,8 @@ Warnung in der Nachtmeldung stehen — zu Recht.
   hängt vom Datenstand des Klons ab (grün nach einem Lauf, rot auf frischem Klon).
 
 
-## Inventuren Wilma Wunder: 17 weniger als bei FoodNotify (22.12.2026)
+## ~~Inventuren Wilma Wunder: 17 weniger als bei FoodNotify (22.12.2026)~~ gebaut mit `0170`
 
-FoodNotify meldet 423 Inventuren, `core.inventur` führt 406 (Aposto 44/44, Deutsche Konzepte 13/13). Vermutung, nicht
-geprüft: der Nachtlauf holt nur Seite 1 (die neuesten 20), und am Monatsende entstehen bei Wilma Wunder mehr als 20 in
-einer Nacht; Folgeseiten reiht der Lader nur ein, wenn es denselben Posten noch nie gab. Vor dem Jahreswechsel klären.
+Die Vermutung stimmte (Hergang: `fehlerkatalog.md`, 22.12.2026). **Nach dem ersten Lauf mit `0170` prüfen:**
+`SELECT * FROM mart.inventur_vollstaendigkeit` — Erwartung überall `ok`, Wilma Wunder mindestens 423. Und am 01.01.2027
+noch einmal, nach dem ersten Monatsende mit dem neuen Weg.

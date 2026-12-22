@@ -1593,6 +1593,10 @@ export async function bestelldetailsAuffrischen(markeKey: number): Promise<numbe
  * Nacht und steht sichtbar in `mart.inventur_abgeschnitten` — das ist der
  * bewusste Preis dafuer, dass eine echte Luecke nicht vergessen wird.
  *
+ * SEIT 0170 AUCH VERALTETE: gleich viele Zeilen heisst nicht gleicher Stand. Wer
+ * nach dem Abruf weiterzaehlt, aendert Mengen und keine Anzahl; am 22.12.2026
+ * betraf das 43 Inventuren. Massstab ist das Aenderungsdatum im Kopf.
+ *
  * NUR SEITE 1 wird eingereiht; die Folgeseiten reiht das Laden selbst ein.
  * Gesperrt wird gegen jeden OFFENEN Posten derselben Inventur, gleich welcher
  * Seite — sonst stellt der naechste Lauf eine zweite Seite 1, waehrend die
@@ -1609,11 +1613,11 @@ export async function inventurpositionenNachziehen(markeKey: number): Promise<nu
             jsonb_build_object('uuid', i.fn_uuid, 'seite', '1')
        FROM core.inventur i
        JOIN core.kostenstelle ks USING (kostenstelle_key)
-       JOIN LATERAL (SELECT count(*) AS geladen FROM core.inventurposition ip
+       JOIN LATERAL (SELECT count(*) AS geladen, min(ip.geladen_am) AS geladen_am FROM core.inventurposition ip
                       WHERE ip.inventur_key = i.inventur_key) p ON true
       WHERE ks.marke_key = $1
         AND i.anzahl_positionen IS NOT NULL
-        AND i.anzahl_positionen <> p.geladen
+        AND (i.anzahl_positionen <> p.geladen OR i.geaendert_am > p.geladen_am)
         AND NOT EXISTS (
             SELECT 1 FROM sync.warteschlange w
              WHERE w.endpunkt = 'fn:inventurpositionen'
@@ -1632,36 +1636,21 @@ export async function inventurpositionenNachziehen(markeKey: number): Promise<nu
 }
 
 /**
- * Die jeweils letzte Inventurseite einer Marke.
+ * Die Inventurliste einer Marke: jede Nacht Seite 1, einmal je Woche alle Seiten.
  *
  * WARUM JE MARKE UND NICHT JE KOSTENSTELLE: `fn:inventuren` bündelt alle
- * Kostenstellen in EINEM Aufruf (`erpIds[]`, siehe endpunkte.ts) — es gibt
- * hier also gar keine Seitenzahl je Kostenstelle, sondern nur eine je
- * Marke. Das ist der Grund, warum sich `foodnotifyNachfuellen()` oben nicht
- * einfach wiederverwenden ließ.
+ * Kostenstellen in EINEM Aufruf (`erpIds[]`, siehe endpunkte.ts).
  *
- * WARUM DIE LETZTE SEITE: dieselbe Mechanik wie bei den Bestellungen. Die
- * Abfrage sortiert aufsteigend nach `timeCreated`, neue Inventuren landen
- * deshalb am Ende. Wer nur Seite 1 nachzöge, bekäme für immer dieselben
- * ältesten Zählungen.
+ * WARUM SEITE 1: FoodNotify liefert das Neueste zuerst. ~~„Die letzte Seite,
+ * die Abfrage sortiert aufsteigend"~~ — widerlegt am 22.12.2026. Es fiel nicht
+ * auf, weil die Seitenzahl an einer Stelle gesucht wurde, an der sie nicht
+ * steht, und der Rückfall Seite 1 zufällig die richtige war. Welche Seiten
+ * folgen, entscheidet der Lader (src/foodnotify/laden.ts).
  *
- * DIE SEITENZAHL STEHT WOANDERS ALS BEI DEN BESTELLUNGEN. `/api/erp/*`
- * liefert die erp-Hülle `{code, errors, isError, payload: {data,
- * pagination}}`, die Seitenzahl also unter `payload.pagination.totalPages`
- * — nicht unter dem flachen `page_count`, das `/api/{erpId}/*` verwendet
- * (huelle.ts unterscheidet beide Formen). Ein Griff an die falsche Stelle
- * liefert hier NULL und keinen Fehler: der Abgleich liefe dann still ins
- * Leere, genau wie das erste Auspacken bei Wilma Wunder 275 Inventuren
- * übersah.
- *
- * `coalesce(…, 1)`: solange keine Antwort mit Seitenangabe vorliegt, ist
- * Seite 1 die richtige Wahl — sie ist bei einer einseitigen Liste zugleich
- * die letzte, und bei noch nie geholten Marken der Einstieg.
- *
- * DIE MARKE STEHT IM PARAMETER-JSON, nicht in einer eigenen Spalte:
- * `raw.api_antwort` hat kein `marke_key` (die Tabelle stammt aus der
- * LINA-Zeit, wo es nur einen Mandanten gab). Der Worker legt sie als
- * `parameter->>'markeKey'` ab.
+ * WARUM DIE VOLLE RUNDE: eine Inventur wird oft erst Wochen später
+ * abgeschlossen — Bochum zählte im Juni und unterschrieb am 31.08.2026. Das
+ * steht dann auf Seite 10 und ändert auf Seite 1 nichts. Rund 31 Aufrufe je
+ * Woche für alle vier Marken.
  *
  * Priorität 20 wie bei den Bestellungen: vor dem Backfill (94/95), hinter
  * LINAs Tagesdaten (10).
@@ -1669,19 +1658,14 @@ export async function inventurpositionenNachziehen(markeKey: number): Promise<nu
 export async function inventurenNachfuellen(
   markeKey: number, heute: string,
 ): Promise<number> {
-  const stand = await eine<{ letzte_seite: number; erp_ids: string | null }>(
-    `SELECT coalesce((
-              SELECT (s.payload->'payload'->'pagination'->>'totalPages')::int
-                FROM raw.api_antwort s
-               WHERE s.endpunkt = 'fn:inventuren'
-                 -- Die Spalte casten, NICHT den Parameter: $1 wird unten
-                 -- als integer gegen k.marke_key verwendet, und Postgres
-                 -- legt den Typ eines Parameters für die ganze Abfrage
-                 -- fest. Ein $1::text hier hiesse "integer = text" dort.
-                 AND (s.parameter->>'markeKey')::int = $1
-                 AND s.payload->'payload'->'pagination'->>'totalPages' IS NOT NULL
-               ORDER BY s.abgerufen_am DESC
-               LIMIT 1), 1) AS letzte_seite,
+  const stand = await eine<{ voll_faellig: boolean; erp_ids: string | null }>(
+    `SELECT NOT EXISTS (
+              SELECT 1 FROM sync.warteschlange w
+               WHERE w.endpunkt = 'fn:inventuren' AND w.marke_key = $1
+                 AND w.parameter->>'runde' = 'voll' AND w.parameter->>'seite' = '1'
+                 AND w.ergebnis = 'ok'
+                 -- eine halbe Stunde Versatz je Nachtlauf darf die Woche nicht auf acht Tage dehnen
+                 AND w.erledigt_am > now() - interval '6 days 12 hours') AS voll_faellig,
             (SELECT string_agg(k.erp_id::text, ',' ORDER BY k.erp_id)
                FROM core.kostenstelle k
               WHERE k.marke_key = $1 AND k.erp_id IS NOT NULL
@@ -1702,7 +1686,8 @@ export async function inventurenNachfuellen(
 
   const parameter = JSON.stringify({
     erpIds: stand.erp_ids,
-    seite: String(Math.max(1, stand.letzte_seite)),
+    seite: '1',
+    ...(stand.voll_faellig ? { runde: 'voll' } : {}),
   })
 
   const r = await query(
@@ -1712,7 +1697,7 @@ export async function inventurenNachfuellen(
       WHERE NOT EXISTS (
             SELECT 1 FROM sync.warteschlange w
              WHERE w.endpunkt = 'fn:inventuren' AND w.marke_key = $2
-               AND w.parameter = $3::jsonb AND w.erledigt_am IS NULL)
+               AND w.parameter - 'runde' = $3::jsonb - 'runde' AND w.erledigt_am IS NULL)
      RETURNING posten_id`,
     [heute, markeKey, parameter])
 

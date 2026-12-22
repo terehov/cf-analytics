@@ -281,6 +281,28 @@ export async function statusErheben(): Promise<Statusbericht> {
         werte: { anzahl: ohneMarke.length },
       })
 
+  // --- 4c. Haben wir alle Inventuren, die FoodNotify führt? (0170) ---------
+  //
+  // Zulauf ist nicht Vollständigkeit: die Liste kam jede Nacht, und trotzdem
+  // fehlten Wilma Wunder 17 von 423. Während eines Laufs ist ein Rückstand
+  // normal; gemeldet wird nach dem Lauf.
+  const inventuren = await query<{ marke: string; zustand: string; fehlend: number; zaehlung_veraltet: number }>(
+    `SELECT marke, zustand, fehlend, zaehlung_veraltet FROM mart.inventur_vollstaendigkeit
+      WHERE zustand <> 'ok' ORDER BY marke`)
+  p.push(inventuren.length === 0
+    ? { name: 'inventuren', stufe: 'ok', meldung: 'alle Inventuren aus FoodNotify sind geladen' }
+    : {
+        name: 'inventuren', stufe: 'warnung',
+        meldung: inventuren.map(z => `${z.marke}: ${[
+          z.zustand === 'nicht gefragt' ? 'seit 30 Tagen keine Liste geholt' : '',
+          z.fehlend > 0 ? `${z.fehlend} Inventur(en) fehlen` : '',
+          z.zaehlung_veraltet > 0 ? `${z.zaehlung_veraltet} Zählung(en) veraltet` : '',
+        ].filter(Boolean).join(', ')}`).join('; '),
+        naechster_schritt: 'SELECT * FROM mart.inventur_vollstaendigkeit; Der Nachtlauf holt beides selbst nach — '
+          + 'steht es am nächsten Tag noch da, in sync.warteschlange nach offenen fn:inventur-Posten sehen.',
+        werte: { marken: inventuren.length },
+      })
+
   // --- 5. Hat sich LINAs Antwortstruktur geändert? ------------------------
   const abweichung = await eine<{ n: number }>(
     `SELECT count(*)::int AS n FROM sync.schema_abweichung WHERE quittiert_am IS NULL`)
