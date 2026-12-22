@@ -2098,3 +2098,9 @@ aufgegeben; die Arbeitslisten schließen ihn aus. Lesbar über `mart.tpapi_fehlt
   oder mit jüngster Zählung `keine_daten` (sieben Tage). Kein neues Feld, keine Tabelle; beide Sichten
   (`mart.belegarchiv_zulauf`, `mart.pruefung_uebersicht`) per Textersetzung an der Definition geändert wie in
   `0098`/`0099`.
+
+
+## `core.kostenstelle.inventur_gesperrt_seit` / `_zuletzt` (`0169`, 22.12.2026)
+
+Markierung wie `erp_fehlt_*` (`0164`) und `warenstamm_defekt_*` (`0167`), aber nur für die Inventuren: 403 gilt je
+Endpunkt — der Warenstamm derselben Kostenstelle 11805 antwortet weiter.

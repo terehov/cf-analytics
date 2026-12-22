@@ -939,6 +939,11 @@ const Schema = z.object({
    * wie bei „No Erp Found" — Begründung dort.
    */
   FN_WARENSTAMM_DEFEKT_PROBE_TAGE: z.coerce.number().int().min(1).default(7),
+  /**
+   * Nach wie vielen Tagen eine Kostenstelle, deren Inventuren FoodNotify mit 403
+   * verweigert (0169), wieder in den Sammelaufruf ihrer Marke kommt.
+   */
+  FN_INVENTUR_SPERRE_PROBE_TAGE: z.coerce.number().int().min(1).default(7),
 
   /**
    * Nach wie vielen Tagen der Yext-Nachlauf das volle Fenster holt statt der

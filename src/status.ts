@@ -263,6 +263,24 @@ export async function statusErheben(): Promise<Statusbericht> {
         })
   }
 
+  // --- 4b. Bekommt jede MARKE noch Zulauf? (0169) ------------------------
+  //
+  // Die Prüfung darüber misst je Quelle. Enchilada bekam ab 17.12.2026 sechs
+  // Nächte keine Inventuren, und sie stand auf ok: die anderen drei Marken
+  // lieferten. Ein Fehler beim Lesen ist hier selbst ein Befund.
+  const ohneMarke = await query<{ marke: string; quelle: string; letzter_fehler: string | null }>(
+    `SELECT marke, quelle, letzter_fehler FROM mart.fn_zulauf_marke
+      WHERE zustand <> 'ok' ORDER BY marke, quelle`)
+  p.push(ohneMarke.length === 0
+    ? { name: 'zulauf_marke', stufe: 'ok', meldung: 'jede FoodNotify-Quelle hat bei jeder Marke Zulauf' }
+    : {
+        name: 'zulauf_marke', stufe: 'warnung',
+        meldung: `Seit über 36 h ohne Zulauf: ${ohneMarke.map(z => `${z.marke} — ${z.quelle}`).join(', ')}`,
+        naechster_schritt: "SELECT * FROM mart.fn_zulauf_marke WHERE zustand <> 'ok'; "
+          + `Letzte Antwort: ${ohneMarke[0]!.letzter_fehler ?? 'keine'}`,
+        werte: { anzahl: ohneMarke.length },
+      })
+
   // --- 5. Hat sich LINAs Antwortstruktur geändert? ------------------------
   const abweichung = await eine<{ n: number }>(
     `SELECT count(*)::int AS n FROM sync.schema_abweichung WHERE quittiert_am IS NULL`)

@@ -463,12 +463,15 @@ export class FnClient {
       const dauerMs = Date.now() - start
 
       if (res.status === 429 || res.status === 403) {
+        // Der Grund gehoert dazu (0169): „You do not have access to this ERP." sagt,
+        // dass es an EINER Kostenstelle liegt — „HTTP 403" allein sagt nichts.
+        const { meldung } = ep.form === 'html' ? { meldung: '' } : fehlerAusAntwort(text)
         return {
           art: 'gesperrt',
           sperrArt: res.status === 429 ? 'http_429' : 'http_403',
           status: res.status, dauerMs,
           wartenBis: retryAfter(res.headers.get('retry-after')),
-          fehler: `HTTP ${res.status}${res.headers.get('retry-after') ? ` (Retry-After: ${res.headers.get('retry-after')})` : ''}`,
+          fehler: `HTTP ${res.status}${res.headers.get('retry-after') ? ` (Retry-After: ${res.headers.get('retry-after')})` : ''}${meldung ? ` — ${meldung}` : ''}`,
         }
       }
       /**

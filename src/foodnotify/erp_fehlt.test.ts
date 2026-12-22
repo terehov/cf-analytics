@@ -49,7 +49,7 @@ describe('Einreihweg', () => {
   test('Bestellungen, Warenstamm und Inventuren lassen markierte Kostenstellen aus', () => {
     // Zwei mit Probe je FN_ERP_FEHLT_PROBE_TAGE, Inventuren (Sammelaufruf) ganz.
     expect(quelle.match(/erp_fehlt_zuletzt < now\(\) - make_interval\(days => \$\d::int\)/g)?.length).toBe(2)
-    expect(quelle).toContain('AND k.erp_fehlt_seit IS NULL) AS erp_ids')
+    expect(quelle).toMatch(/AND k\.erp_fehlt_seit IS NULL\n[^`]*AS erp_ids/)
   })
 })
 

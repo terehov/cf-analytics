@@ -6130,3 +6130,32 @@ Prüfzeile ausgeklammert. Test: `src/ladenakte/token_ohne_dateiliste.test.ts`.
 
 **Allgemeine Lehre.** Wer einen Betrieb aus dem Einreihweg nimmt, muss ihn auch aus der Erwartung nehmen — sonst
 wird aus „wir fragen nicht mehr" eine Prüfzeile, die für immer rot steht.
+
+## Sechs Nächte keine Inventuren für Enchilada, und keine Meldung (22.12.2026)
+
+**Symptom.** Keines. Die Nachtmeldungen 236 bis 241 führten „Zulauf der Quellen" unter ✅. Aufgefallen beim
+Durchsehen der übersprungenen Aufgaben: `fn:inventuren` für Enchilada seit 17.12.2026 jede Nacht HTTP 403.
+
+**Ursache.** `fn:inventuren` fragt alle Kostenstellen einer Marke in einem Aufruf (`erpIds[]`). Eine von 58, erpId
+11805 „Layer-Chemie Testbetrieb", gehört uns nicht (für `fn:bestellungen` seit 03.08.2026 bekannt). FoodNotify
+überging sie im Sammelaufruf bis zum 16.12.; seit dem 17.12. scheitert der ganze Aufruf mit „You do not have access
+to this ERP." Am 22.12.2026 einzeln nachgemessen: 57 × 200, nur 11805 × 403, ohne sie 200. Von selbst wäre es nie
+vorbeigegangen: die Schließregel aus `0075` verlangt einen Erfolg desselben Endpunkts derselben Marke, und den gab es
+nicht mehr. Unsichtbar war es, weil `mart.quelle_zulauf` je Quelle misst und die anderen drei Marken lieferten. Dazu
+verwarf der Client bei 403 den Antworttext — im Protokoll stand nur „HTTP 403".
+
+**Was es künftig verhindert.** `0169`: Bei 403 fragt der Lauf einzeln nach, markiert die gesperrte Kostenstelle
+(`core.kostenstelle.inventur_gesperrt_seit`) und holt denselben Posten sofort ohne sie
+(`src/foodnotify/inventur_zugriff.ts`). `mart.fn_zulauf_marke` misst den Zulauf je Marke UND Quelle, die Nachtmeldung
+führt ihn als „FoodNotify je Marke". Der Grund eines 403 steht jetzt im Protokoll. Tests:
+`src/foodnotify/inventur_zugriff.test.ts` und der Durchstich in `src/sync/e2e.test.ts`.
+
+**Allgemeine Lehre.** Eine Zulaufprüfung muss so fein messen, wie die Quelle ausfallen kann. Vier Mandanten in einer
+Zahl heißt: drei dürfen den vierten verdecken.
+
+## Dieselbe leere Bestellung meldet sich immer wieder (22.12.2026)
+
+**Symptom.** Drei offene Schemaabweichungen für eine einzige Bestellung (699298, Küche Bochum, 74,12 EUR).
+**Ursache.** FoodNotify liefert sie ohne Positionen; bei jeder Änderung ihres Listeneintrags wird sie neu geholt und
+jedes Mal neu gemeldet. **Was es künftig verhindert.** `fn:bestellpositionen` meldet dieselbe Bestellung nur einmal,
+auch nach dem Quittieren (`src/foodnotify/laden.ts`). Listen, die jede Nacht kommen, melden weiter jedes Mal.

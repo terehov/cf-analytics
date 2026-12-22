@@ -2747,3 +2747,11 @@ meldet. Geschlossene Betriebe, deren Belege weiter kommen (Aposto Augsburg, Wilm
 Tagen heraus und er steht wieder in der Prüfzeile — Absicht.
 
 Katalog: `mart.belegarchiv_zulauf` hat keine Körnung im Katalog; kein Abzug nötig.
+
+
+## Zulauf je Marke (`0169`, 22.12.2026)
+
+`mart.fn_zulauf_marke`: eine Zeile je Marke und erwarteter FoodNotify-Quelle, Fenster 14 Tage. `ohne zulauf` heißt: seit
+über 36 Stunden kein gelungener Abruf und seither mindestens ein gescheiterter. Ergänzt `mart.quelle_zulauf`, das über
+alle Marken misst. `kostenstellen_ohne_zugriff` nennt bei den Inventuren, wen FoodNotify verweigert. Keine Karte; in der
+Nachtmeldung als „FoodNotify je Marke".

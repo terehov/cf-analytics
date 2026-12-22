@@ -487,6 +487,12 @@ export function fnMockStarten(opt: FnMockOptionen = {}) {
          * trägt denselben Vorbehalt im `hinweis`-Feld.
          */
         case '/api/erp/stocktakings': {
+          // Seit 17.12.2026: EINE verweigerte erpId laesst den ganzen Aufruf
+          // scheitern (0169, gemessen 22.12.2026 an 11805).
+          if (url.searchParams.getAll('erpIds[]').some(id => verboten.has(Number(id)))) {
+            return json({ statusCode: 403, title: 'AccessDeniedHttpException',
+                          message: 'You do not have access to this ERP.' }, { status: 403 })
+          }
           const seite = Number(url.searchParams.get('page') ?? 1)
           const seiten: Record<number, unknown[]> = {
             1: [

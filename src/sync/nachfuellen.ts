@@ -1688,8 +1688,12 @@ export async function inventurenNachfuellen(
                 -- Ohne Warenwirtschaft (0164) nicht im Sammelaufruf: eine
                 -- tote erpId gehoert nicht in die Liste der lebenden. Ob sie
                 -- wieder antwortet, proben Bestellungen und Warenstamm.
-                AND k.erp_fehlt_seit IS NULL) AS erp_ids`,
-    [markeKey])
+                AND k.erp_fehlt_seit IS NULL
+                -- Ohne Zugriff (0169) nur einmal je Probefrist: EINE gesperrte
+                -- erpId laesst seit 17.12.2026 den ganzen Aufruf scheitern.
+                AND (k.inventur_gesperrt_seit IS NULL
+                     OR k.inventur_gesperrt_zuletzt < now() - make_interval(days => $2::int))) AS erp_ids`,
+    [markeKey, config.FN_INVENTUR_SPERRE_PROBE_TAGE])
 
   // Ohne Kostenstellen gäbe es keine erpIds — der Pfadbau würfe beim
   // Abarbeiten. Dann ist der Bestellungs-Backfill dieser Marke ohnehin

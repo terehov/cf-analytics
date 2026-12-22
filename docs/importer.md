@@ -2983,3 +2983,16 @@ Spalte nur in raw.
   sie macht der `LinaClient` aus `OrdnerOhneDateiliste` ein `keine_daten`. Bei jedem anderen Betrieb bleibt es ein
   Fehler (Regel 10: dann hat LINA die Seite umgebaut). Anlass: Wirtshaus am Brühl, ab Lauf 223 jede Nacht 23–33
   Erstfehler und damit jeder Lauf `teilweise`.
+
+
+## Inventuren: Kostenstelle ohne Zugriff (`0169`, 22.12.2026)
+
+* **403 im Sammelaufruf.** Seit 17.12.2026 lehnt FoodNotify `fn:inventuren` ganz ab, sobald EINE erpId der Liste uns
+  nicht gehört. Der Worker fragt dann einzeln nach (`inventurSammelaufrufReparieren()`), bekannte Fälle zuerst,
+  nimmt die gesperrte aus dem Posten und holt ihn im selben Lauf. Sind ALLE gesperrt oder kommt 429, Anmeldung oder
+  ein Ausfall dazwischen, bleibt es beim gewöhnlichen 403-Weg.
+* **Einreihweg.** `inventurenNachfuellen()` lässt markierte Kostenstellen aus und nimmt sie nach
+  `FN_INVENTUR_SPERRE_PROBE_TAGE` (7) wieder auf; ein gelungener Sammelaufruf hebt die Markierung auf.
+* **Reihenfolge der Liste, nachgemessen 22.12.2026:** FoodNotify liefert die NEUESTEN Inventuren auf Seite 1, trotz
+  `order_direction=ASC`, und die Seitenangabe steht unter `pagination`, nicht unter `payload.pagination`. Der
+  Einreihweg holt deshalb immer Seite 1 — im Ergebnis richtig, aber aus anderem Grund, als sein Kommentar sagt.

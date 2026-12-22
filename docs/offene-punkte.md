@@ -3203,3 +3203,10 @@ Warnung in der Nachtmeldung stehen — zu Recht.
 * **Vorbestehende Testfehler** (auch auf `e30d747`, nicht von `0166`): `zugang_db` Test (b) erwartet `abgewiesen`,
   bekommt seit `0164`/`ce214d4` `ressource`; `rezept_db` zwei Fehlschläge; `zugang_db` „Rezepte über das Token"
   hängt vom Datenstand des Klons ab (grün nach einem Lauf, rot auf frischem Klon).
+
+
+## Inventuren Wilma Wunder: 17 weniger als bei FoodNotify (22.12.2026)
+
+FoodNotify meldet 423 Inventuren, `core.inventur` führt 406 (Aposto 44/44, Deutsche Konzepte 13/13). Vermutung, nicht
+geprüft: der Nachtlauf holt nur Seite 1 (die neuesten 20), und am Monatsende entstehen bei Wilma Wunder mehr als 20 in
+einer Nacht; Folgeseiten reiht der Lader nur ein, wenn es denselben Posten noch nie gab. Vor dem Jahreswechsel klären.

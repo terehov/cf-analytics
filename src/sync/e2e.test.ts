@@ -2269,6 +2269,42 @@ lauf('FoodNotify Ende-zu-Ende', () => {
         fnMock.freigeben(10484)
       }
     })
+
+    /**
+     * Der Sammelaufruf der Inventuren (0169): eine verweigerte erpId laesst ihn
+     * ganz scheitern. Der Lauf muss sie selbst finden, ausklammern und den
+     * Posten noch IM SELBEN Lauf ohne sie holen.
+     */
+    test('eine gesperrte Kostenstelle legt die Inventuren der Marke nicht still', async () => {
+      const { workerLauf } = await import('./worker')
+      await db.query(`DELETE FROM sync.warteschlange WHERE endpunkt = 'fn:inventuren' AND erledigt_am IS NULL`)
+      const { rows: [neu] } = await db.query(
+        `INSERT INTO sync.warteschlange
+           (endpunkt, zeitraum_von, zeitraum_bis, prioritaet, marke_key, parameter)
+         VALUES ('fn:inventuren', current_date, current_date, 10, $1,
+                 '{"erpIds":"10483,10484","seite":"1"}'::jsonb) RETURNING posten_id`, [aposto])
+      fnMock.verbieten(10484)
+      try {
+        await workerLauf('manuell')
+        const { rows: [p] } = await db.query(
+          `SELECT ergebnis, parameter FROM sync.warteschlange WHERE posten_id = $1`, [neu.posten_id])
+        expect(p.ergebnis).toBe('ok')
+        expect(p.parameter.erpIds).toBe('10483')
+        const { rows: gesperrt } = await db.query(
+          `SELECT erp_id::text AS id FROM core.kostenstelle
+            WHERE marke_key = $1 AND inventur_gesperrt_seit IS NOT NULL`, [aposto])
+        expect(gesperrt.map((g: any) => g.id)).toEqual(['10484'])
+        const { rows: [sicht] } = await db.query(
+          `SELECT zustand, kostenstellen_ohne_zugriff AS wer FROM mart.fn_zulauf_marke f
+             JOIN core.marke m ON m.name = f.marke
+            WHERE m.marke_key = $1 AND f.endpunkt = 'fn:inventuren'`, [aposto])
+        expect(sicht.zustand).toBe('ok')
+        expect(sicht.wer).toContain('10484')
+      } finally {
+        fnMock.freigeben(10484)
+        await db.query(`UPDATE core.kostenstelle SET inventur_gesperrt_seit = NULL, inventur_gesperrt_zuletzt = NULL`)
+      }
+    })
   })
 })
 

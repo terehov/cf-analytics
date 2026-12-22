@@ -116,7 +116,13 @@ export async function fnLaden(k: FnKontext): Promise<number> {
     if (verdaechtig) {
       await c.query(
         `INSERT INTO sync.schema_abweichung (endpunkt, erwartet, tatsaechlich)
-         VALUES ($1, $2, $3)`,
+         SELECT $1::text, $2::jsonb, $3::jsonb
+          -- Dieselbe Bestellung nur einmal (0169): 699298 meldete sich bei jeder
+          -- Aenderung ihres Listeneintrags neu. NUR hier — bei einer Liste, die
+          -- jede Nacht kommt, ist ein zweiter Ausfall ein neuer Befund.
+          WHERE NOT ($1::text = 'fn:bestellpositionen' AND EXISTS (
+                SELECT 1 FROM sync.schema_abweichung a
+                 WHERE a.endpunkt = $1::text AND a.tatsaechlich = $3::jsonb))`,
         [k.ep.key,
          JSON.stringify({ endpunkt: k.ep.key, hinweis: 'Kombination lieferte früher Daten' }),
          JSON.stringify({ probleme: [{

@@ -36,6 +36,7 @@ import { FnClient, type FnZugangInfo } from '../foodnotify/client'
 import { fnEndpunkt, alsNichtGefundenVerbuchen } from '../foodnotify/endpunkte'
 import { fnLaden, rezeptNichtGefunden } from '../foodnotify/laden'
 import { erpFehltAufheben, erpFehltVerbuchen, istErpFehlt } from '../foodnotify/erp_fehlt'
+import { inventurSammelaufrufReparieren, inventurSperreAufheben } from '../foodnotify/inventur_zugriff'
 import { istWarenstammDefekt, warenstammDefektAufheben, warenstammDefektVerbuchen } from '../foodnotify/warenstamm_defekt'
 import { laden, rohNachLadefehlerSichern } from './laden'
 import { LA_KEINE_DATEN } from '../ladenakte/laden'
@@ -1425,6 +1426,7 @@ async function sitzungOeffnen(
         // findet das, und hier fällt die Markierung.
         if (quelle.art === 'fn') await erpFehltAufheben(quelle.markeKey, extra)
         if (quelle.art === 'fn' && epKey === 'fn:warenstamm') await warenstammDefektAufheben(quelle.markeKey, extra)
+        if (quelle.art === 'fn' && epKey === 'fn:inventuren') await inventurSperreAufheben(quelle.markeKey, extra)
         log.debug('geladen', { endpunkt: epKey, von, zeilen, dauerMs: res.dauerMs })
         await fortschritt(anbieter, epKey, von, zeilen, res.dauerMs)
         await standSchreiben(epKey, posten.betrieb_enc_id ?? null, bis, true, null)
@@ -1521,6 +1523,26 @@ async function sitzungOeffnen(
        * ABBRUCH_NACH_FEHLERN.
        */
       if (res.art === 'gesperrt' && res.sperrArt === 'http_403' && quelle.art === 'fn') {
+        /**
+         * Der Sammelaufruf der Inventuren (0169): EINE verweigerte erpId laesst
+         * alle scheitern. Einzeln nachfragen, die gesperrte markieren, den
+         * Posten ohne sie weiterlaufen lassen (src/foodnotify/inventur_zugriff.ts).
+         */
+        if (epKey === 'fn:inventuren') {
+          const marke = quelle.marke
+          const ausgeklammert = await inventurSammelaufrufReparieren(
+            posten.posten_id, quelle.markeKey, extra,
+            erpId => fnClient.holen(fnEndpunkt('fn:inventuren'), marke, { erpIds: erpId, seite: '1' }))
+          if (ausgeklammert) {
+            await protokoll(laufId, epKey, posten, 'uebersprungen', res, quellClient,
+              `${res.fehler} — Kostenstelle(n) ohne Zugriff ausgeklammert: ${ausgeklammert.join(', ')}`)
+            uebersprungen++
+            log.warn('inventuren: kostenstelle ohne zugriff ausgeklammert, sammelaufruf läuft ohne sie weiter', {
+              marke, erpIds: ausgeklammert, sicht: 'mart.fn_zulauf_marke',
+            })
+            continue
+          }
+        }
         const bisWann = res.wartenBis
           ?? new Date(Date.now() + config.SPERRE_PAUSE_STUNDEN * 3_600_000)
         const sperrstand = await eine<{ tage: number; quelle_antwortet: boolean }>(
