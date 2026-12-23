@@ -28,7 +28,7 @@
  * Postico — bewusst und mit einer WHERE-Klausel.
  *
  * UND KEINE ZEILE VERSCHWINDET STILL. Ein unbekannter Spaltenname, ein
- * unauflösbarer Betriebsname, eine kaputte Zahl: die ganze Datei wird
+ * unauflösbarer Betrieb, eine kaputte Zahl: die ganze Datei wird
  * abgewiesen und der Grund steht in `sync.pflege_import`. Eine Datei, die zu
  * 90 % durchläuft, ist die schlechteste aller Möglichkeiten — sie sieht aus
  * wie ein Erfolg.
@@ -339,6 +339,43 @@ export type Importbericht = {
 }
 
 /**
+ * Aus Nummer oder Name je Zeile den `betrieb_key` machen — oder werfen, mit
+ * allem, was nicht passt. Die Nummer gewinnt: der Name neben ihr wird NICHT
+ * geprueft, denn genau er aendert sich. Eine falsche Nummer faellt deshalb nur
+ * auf, wenn es sie nicht gibt; sie steht darum im Commit neben dem Namen.
+ */
+export function betriebeAufloesen(
+  zeilen: { nr: string; name: string }[],
+  betriebe: { betrieb_key: number; lina_nr: string | null; name: string }[],
+): number[] {
+  const norm = (s: string) => s.trim().toLowerCase()
+  const sammeln = (paare: [string, number][]) => {
+    const m = new Map<string, number[]>()
+    for (const [k, v] of paare) m.set(k, [...(m.get(k) ?? []), v])
+    return m
+  }
+  const jeNr = sammeln(betriebe.filter(b => b.lina_nr !== null).map(b => [b.lina_nr!, b.betrieb_key]))
+  const jeName = sammeln(betriebe.map(b => [norm(b.name), b.betrieb_key]))
+
+  const fehlt = new Set<string>()
+  const mehrfach = new Set<string>()
+  const keys = zeilen.map((z, i) => {
+    const nr = z.nr.trim(); const name = norm(z.name)
+    if (nr === '' && name === '') { fehlt.add(`Zeile ${i + 2} ohne Betrieb`); return 0 }
+    const treffer = (nr !== '' ? jeNr.get(nr) : jeName.get(name)) ?? []
+    const wer = nr !== '' ? `LINA-Nummer ${nr}${name ? ` (${name})` : ''}` : name
+    if (treffer.length === 0) fehlt.add(wer)
+    if (treffer.length > 1) mehrfach.add(wer)
+    return treffer[0] ?? 0
+  })
+  const liste = (s: Set<string>) => [...s].slice(0, 5).join(', ')
+    + (s.size > 5 ? ` (und ${s.size - 5} weitere)` : '')
+  if (fehlt.size) throw new Error(`Betrieb(e) nicht gefunden: ${liste(fehlt)}`)
+  if (mehrfach.size) throw new Error(`Betrieb(e) nicht eindeutig: ${liste(mehrfach)}`)
+  return keys
+}
+
+/**
  * Eine Datei einlesen. Wirft nie — der Fehler steht im Bericht und in
  * `sync.pflege_import`, damit ihn jemand SIEHT statt ihn im Log zu suchen.
  */
@@ -350,51 +387,61 @@ export async function dateiEinlesen(ziel: Ziel, text: string): Promise<Importber
     if (kopf.length === 0) throw new Error('leere Datei')
 
     /*
-     * DER BETRIEB DARF ALS NAME STEHEN. Niemand pflegt eine Note gegen
-     * `betrieb_key = 87`. Aufgeloest wird ueber den exakten Namen aus
-     * core.betrieb — und wenn einer nicht passt, faellt die GANZE Datei
-     * durch, statt die Zeile stillschweigend zu verlieren.
+     * DER BETRIEB STEHT ALS LINA-NUMMER, der Name daneben ist Lesehilfe.
+     *
+     * Bis zum 23.12.2026 wurde nur ueber den exakten Namen aufgeloest. LINA
+     * benennt geschlossene Betriebe aber um („Aposto Augsburg" → „Geschlossen
+     * Aposto Augsburg", „Enchilada Leipzig GmbH" → „Wirtshaus am Brühl GmbH"),
+     * und damit fielen zwei Dateien ganz durch. `lina_nr` ist
+     * `core.betrieb.lina_betrieb_id` und nicht `betrieb_key`: der ist eine
+     * laufende Nummer dieser einen Datenbank und faellt nach einem Neuaufbau
+     * anders aus.
+     *
+     * Ohne Nummer gilt weiter der exakte Name. Passt etwas nicht, faellt die
+     * GANZE Datei durch, statt die Zeile stillschweigend zu verlieren.
      */
     const nameSpalte = kopf.indexOf('betrieb')
+    const nrSpalte = kopf.indexOf('lina_nr')
     const braucht = ziel.schluessel.includes('betrieb_key')
-    if (braucht && nameSpalte < 0 && !kopf.includes('betrieb_key')) {
-      throw new Error('weder Spalte "betrieb" noch "betrieb_key" in der Kopfzeile')
+    const aufloesen = braucht && !kopf.includes('betrieb_key')
+    if (aufloesen && nameSpalte < 0 && nrSpalte < 0) {
+      throw new Error('weder Spalte "lina_nr" noch "betrieb" noch "betrieb_key" in der Kopfzeile')
     }
 
-    const unbekannt = kopf.filter(s => s !== 'betrieb' && !ziel.spalten.includes(s))
+    const unbekannt = kopf.filter(s =>
+      !ziel.spalten.includes(s) && s !== 'betrieb' && !(braucht && s === 'lina_nr'))
     if (unbekannt.length) throw new Error(`unbekannte Spalte(n): ${unbekannt.join(', ')}`)
     const fehlt = ziel.pflicht.filter(s => !kopf.includes(s))
     if (fehlt.length) throw new Error(`Pflichtspalte(n) fehlen: ${fehlt.join(', ')}`)
 
-    let namen = new Map<string, number>()
-    if (nameSpalte >= 0) {
-      const b = await query<{ betrieb_key: number; name: string }>(
-        `SELECT betrieb_key, name FROM core.betrieb`)
-      namen = new Map(b.map(x => [x.name.trim().toLowerCase(), x.betrieb_key]))
-      const offen = [...new Set(zeilen.map(z => (z[nameSpalte] ?? '').trim().toLowerCase()))]
-        .filter(n => n !== '' && !namen.has(n))
-      if (offen.length) {
-        throw new Error(`Betriebsname(n) nicht gefunden: ${offen.slice(0, 5).join(', ')}`
-                      + (offen.length > 5 ? ` (und ${offen.length - 5} weitere)` : ''))
-      }
+    /** Je Dateizeile der Betrieb — nur gefuellt, wenn aufgeloest werden muss. */
+    let betriebJeZeile: number[] = []
+    if (aufloesen) {
+      const b = await query<{ betrieb_key: number; lina_nr: string | null; name: string }>(
+        `SELECT betrieb_key, lina_betrieb_id::text AS lina_nr, name FROM core.betrieb`)
+      betriebJeZeile = betriebeAufloesen(
+        zeilen.map(z => ({
+          nr: (nrSpalte >= 0 ? z[nrSpalte] : '') ?? '',
+          name: (nameSpalte >= 0 ? z[nameSpalte] : '') ?? '',
+        })), b)
     }
 
     // Zielspalten in fester Reihenfolge — aus dem Register, nie aus der Datei.
     const zielSpalten = ziel.spalten.filter(s =>
-      kopf.includes(s) || (s === 'betrieb_key' && nameSpalte >= 0))
+      kopf.includes(s) || (s === 'betrieb_key' && aufloesen))
     if (zielSpalten.length === 0) throw new Error('keine bekannte Spalte in der Kopfzeile')
 
     const werte: (string | null)[][] = zielSpalten.map(() => [])
-    for (const z of zeilen) {
+    zeilen.forEach((z, zeile) => {
       zielSpalten.forEach((s, i) => {
-        if (s === 'betrieb_key' && !kopf.includes('betrieb_key')) {
-          werte[i]!.push(String(namen.get((z[nameSpalte] ?? '').trim().toLowerCase()) ?? ''))
+        if (s === 'betrieb_key' && aufloesen) {
+          werte[i]!.push(String(betriebJeZeile[zeile]))
         } else {
           const v = z[kopf.indexOf(s)] ?? ''
           werte[i]!.push(v === '' ? null : v)
         }
       })
-    }
+    })
 
     /*
      * DIE TYPEN KOMMEN AUS DEM KATALOG, nicht aus dem Register.

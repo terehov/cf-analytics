@@ -47,6 +47,33 @@ function schlimmste(stufen: Stufe[]): Stufe {
   return 'ok'
 }
 
+/** Handpflege: abgewiesene Dateien, und ob überhaupt noch eingelesen wird. */
+export function pflegePruefen(dateien: { datei: string; fehler: string | null; alt: boolean }[]): Pruefung {
+  // Eine Datei, die es nicht mehr gibt, behält ihre letzte Zeile — sie warnt nicht ewig.
+  const abgewiesen = dateien.filter(d => d.fehler && !d.alt)
+  if (abgewiesen.length > 0) {
+    return {
+      name: 'pflege', stufe: 'warnung',
+      meldung: `Abgewiesen, alte Werte gelten weiter: ${abgewiesen.map(d => `${d.datei} — ${d.fehler}`).join('; ')}`,
+      naechster_schritt: 'Die Datei in pflege/ berichtigen und pushen. '
+        + 'SELECT * FROM sync.pflege_import WHERE fehler IS NOT NULL;',
+      werte: { dateien: dateien.length, abgewiesen: abgewiesen.length },
+    }
+  }
+  if (dateien.length === 0 || dateien.every(d => d.alt)) {
+    return {
+      name: 'pflege', stufe: 'warnung',
+      meldung: dateien.length === 0 ? 'noch keine Pflegedatei eingelesen' : 'seit über 48 h keine Pflegedatei eingelesen',
+      naechster_schritt: 'Liegt pflege/ im Container (COPY pflege im Dockerfile)? SELECT * FROM sync.pflege_import;',
+      werte: { dateien: dateien.length },
+    }
+  }
+  return {
+    name: 'pflege', stufe: 'ok',
+    meldung: `alle ${dateien.length} Pflegedateien übernommen`, werte: { dateien: dateien.length },
+  }
+}
+
 export async function statusErheben(): Promise<Statusbericht> {
   const p: Pruefung[] = []
 
@@ -302,6 +329,17 @@ export async function statusErheben(): Promise<Statusbericht> {
           + 'steht es am nächsten Tag noch da, in sync.warteschlange nach offenen fn:inventur-Posten sehen.',
         werte: { marken: inventuren.length },
       })
+
+  // --- 4d. Kommt die Handpflege an? ---------------------------------------
+  //
+  // Eine abgewiesene Datei hinterlässt die alten Werte, also sieht nichts
+  // kaputt aus. So stand der Brühl trotz Korrektur weiter auf dem falschen
+  // letzten offenen Tag. Gelesen wird sync.pflege_import und nicht
+  // mart.pflege_stand: die Sicht führt nur acht der Tabellen.
+  const pflege = await query<{ datei: string; fehler: string | null; alt: boolean }>(
+    `SELECT datei, fehler, importiert_am < now() - interval '48 hours' AS alt
+       FROM sync.pflege_import ORDER BY datei`)
+  p.push(pflegePruefen(pflege))
 
   // --- 5. Hat sich LINAs Antwortstruktur geändert? ------------------------
   const abweichung = await eine<{ n: number }>(

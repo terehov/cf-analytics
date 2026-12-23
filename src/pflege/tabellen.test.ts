@@ -10,7 +10,10 @@
  * Die Zerlegung braucht keine Datenbank und wird deshalb getrennt geprüft.
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { csvLesen, dateiEinlesen, ZIELE, type Ziel } from './tabellen'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { betriebeAufloesen, csvLesen, dateiEinlesen, ZIELE, type Ziel } from './tabellen'
+import { pflegePruefen } from '../status'
 import { query } from '../db/pool'
 
 describe('csvLesen', () => {
@@ -63,6 +66,56 @@ describe('Register', () => {
   })
 })
 
+/** LINA benennt geschlossene Betriebe um — die Zuordnung darf daran nicht hängen (23.12.2026). */
+describe('betriebeAufloesen', () => {
+  const betriebe = [
+    { betrieb_key: 49, lina_nr: '26', name: 'Wirtshaus am Brühl GmbH' },
+    { betrieb_key: 7, lina_nr: '203', name: 'Geschlossen Aposto Augsburg' },
+    { betrieb_key: 8, lina_nr: null, name: 'Karlsruhe' },
+    { betrieb_key: 9, lina_nr: null, name: 'Karlsruhe' },
+  ]
+  test('die Nummer gewinnt, auch wenn der Name nicht mehr stimmt', () => {
+    expect(betriebeAufloesen([{ nr: '26', name: 'Enchilada Leipzig GmbH' }, { nr: ' 203 ', name: '' }], betriebe))
+      .toEqual([49, 7])
+  })
+  test('ohne Nummer gilt der Name', () => {
+    expect(betriebeAufloesen([{ nr: '', name: 'wirtshaus am brühl gmbh ' }], betriebe)).toEqual([49])
+  })
+  test('eine unbekannte Nummer faellt NICHT auf den Namen zurueck', () => {
+    expect(() => betriebeAufloesen([{ nr: '62', name: 'Wirtshaus am Brühl GmbH' }], betriebe)).toThrow('LINA-Nummer 62')
+  })
+  test('eine Zeile ohne Betrieb und ein doppelter Name werfen', () => {
+    expect(() => betriebeAufloesen([{ nr: '', name: '' }], betriebe)).toThrow('Zeile 2 ohne Betrieb')
+    expect(() => betriebeAufloesen([{ nr: '', name: 'Karlsruhe' }], betriebe)).toThrow('nicht eindeutig')
+  })
+})
+
+describe('die Dateien im Repository', () => {
+  test('jede Zeile mit Betrieb traegt eine LINA-Nummer', () => {
+    for (const datei of ['om_einschaetzung.csv', 'betrieb_schliessung.csv', 'betrieb_ohne_regelbetrieb.csv']) {
+      const { kopf, zeilen } = csvLesen(readFileSync(join(import.meta.dir, '../../pflege', datei), 'utf8'))
+      const i = kopf.indexOf('lina_nr')
+      expect({ datei, ohne: zeilen.filter(z => !/^\d+$/.test(z[i] ?? '')).length }).toEqual({ datei, ohne: 0 })
+    }
+  })
+})
+
+describe('pflegePruefen', () => {
+  const gut = { datei: 'a.csv', fehler: null, alt: false }
+  test('eine abgewiesene Datei ist eine Warnung und wird genannt', () => {
+    const p = pflegePruefen([gut, { datei: 'b.csv', fehler: 'Betrieb(e) nicht gefunden: x', alt: false }])
+    expect(p.stufe).toBe('warnung')
+    expect(p.meldung).toContain('b.csv — Betrieb(e) nicht gefunden: x')
+  })
+  test('ok, wenn alles uebernommen ist; der alte Fehler einer entfernten Datei zaehlt nicht', () => {
+    expect(pflegePruefen([gut, { datei: 'weg.csv', fehler: 'x', alt: true }]).stufe).toBe('ok')
+  })
+  test('nie oder lange nicht eingelesen ist eine Warnung, kein Schweigen', () => {
+    expect(pflegePruefen([]).stufe).toBe('warnung')
+    expect(pflegePruefen([{ ...gut, alt: true }]).stufe).toBe('warnung')
+  })
+})
+
 const DB = process.env.TEST_DATABASE_URL
 const lauf = DB ? describe : describe.skip
 
@@ -105,6 +158,15 @@ lauf('dateiEinlesen', () => {
   test('der Betrieb darf als NAME stehen — niemand pflegt gegen betrieb_key = 87', async () => {
     const b = await dateiEinlesen(ziel,
       'betrieb;monat;om_score\nPflege Testbetrieb;2026-07-01;4')
+    expect(b.fehler).toBeNull()
+    expect(b.geschrieben).toBe(1)
+    expect(await zahl()).toBe(1)
+  })
+
+  test('mit LINA-Nummer kommt die Zeile an, auch unter altem Namen', async () => {
+    await query(`UPDATE core.betrieb SET lina_betrieb_id = 990001 WHERE enc_id = 'pflege-enc-1'`)
+    const b = await dateiEinlesen(ziel,
+      'lina_nr;betrieb;monat;om_score\n990001;Name von frueher;2026-07-01;5')
     expect(b.fehler).toBeNull()
     expect(b.geschrieben).toBe(1)
     expect(await zahl()).toBe(1)

@@ -20,13 +20,17 @@ das in Postico — bewusst und mit einer `WHERE`-Klausel.
 
 **Entweder ganz oder gar nicht.** Ein unbekannter Spaltenname, ein
 Betriebsname, den es nicht gibt, eine Zahl, die keine ist: die **ganze Datei**
-wird abgewiesen, und der Grund steht in `mart.pflege_stand`. Eine Datei, die zu
+wird abgewiesen, und der Grund steht in `sync.pflege_import`. Eine Datei, die zu
 90 % durchläuft, ist die schlechteste aller Möglichkeiten — sie sieht aus wie
 ein Erfolg.
 
-**Der Betrieb darf als Name stehen.** Statt `betrieb_key` genügt eine Spalte
-`betrieb` mit dem Namen aus `core.betrieb` (exakt, Groß-/Kleinschreibung egal).
-Passt einer nicht, sagt die Fehlermeldung welcher.
+**Der Betrieb steht als LINA-Nummer** in der Spalte `lina_nr`
+(`SELECT lina_betrieb_id, name FROM core.betrieb ORDER BY name;`). Die Spalte
+`betrieb` daneben ist Lesehilfe und wird nicht geprüft: LINA benennt Betriebe
+um, vor allem geschlossene, und am Namen fiel bis zum 23.12.2026 die ganze Datei
+durch. Eine Zeile ohne Nummer wird weiter über den exakten Namen zugeordnet.
+Passt etwas nicht, sagt die Fehlermeldung was — auch in der Nachtmeldung, Zeile
+„Handpflege".
 
 **Format.** Kopfzeile mit den Spaltennamen, `;` oder `,` als Trennzeichen (wird
 erkannt), Anführungszeichen wie in Excel. Kein Zeilenumbruch innerhalb eines
@@ -64,7 +68,7 @@ in `manual.feiertag.quelle` steht.
 
 ```sql
 -- Ist jede Datei durchgelaufen? ERWARTUNG: fehler IS NULL ueberall.
-SELECT * FROM mart.pflege_stand;
+SELECT * FROM sync.pflege_import;
 
 -- Und die Frage dahinter: reicht die Pflege noch bis heute?
 SELECT * FROM mart.pruefung_uebersicht WHERE pruefung LIKE 'Handpflege%';
@@ -169,8 +173,8 @@ Betrieb fehlt also **still**: die Zeile ist da, die Spalten sind leer.
 Vorlage:
 
 ```csv
-betrieb;strasse;plz;ort;breitengrad;laengengrad;herkunft;genauigkeit
-Wirtshaus am Schlossplatz GmbH;;;;;;manuell;
+lina_nr;betrieb;strasse;plz;ort;breitengrad;laengengrad;herkunft;genauigkeit
+<LINA-Nummer>;Wirtshaus am Schlossplatz GmbH;;;;;;manuell;
 ```
 
 **`herkunft` ist Pflicht** und kennt vier Werte: `manuell` (nachgeschlagen), `geocoding`

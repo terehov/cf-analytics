@@ -1354,7 +1354,7 @@ Heute tragen ihn die vier Yext-Analytics-Quellen (`yext_analytics`); `core.bewer
 ## Geschlossene Betriebe als Handpflege (`0131`, 11.10.2026)
 
 `manual.betrieb_schliessung (betrieb_key, letzter_offener_tag, notiz, gepflegt_am)`, gepflegt
-über `pflege/betrieb_schliessung.csv` (Betrieb als Name, Datum ISO). `mart.betrieb_status` bekommt
+über `pflege/betrieb_schliessung.csv` (Betrieb als LINA-Nummer `lina_nr`, bis 23.12.2026 als Name; Datum ISO). `mart.betrieb_status` bekommt
 den Join und eine dritte Bedingung im Zweig `geschlossen`: Zeile vorhanden **und** kein Umsatz
 nach `letzter_offener_tag`. Spalten der Sicht unverändert. `mart.betrieb_schliessung_stand`
 (neu) nennt je Zeile `wirkt`, `wirkt, aber … weicht vom letzten Umsatztag ab` (kein Fehler: Ruhetag,

@@ -1324,8 +1324,12 @@ Bewertung.
 
 **Und ganz oder gar nicht.** Ein unbekannter Spaltenname, ein Betriebsname, den
 es nicht gibt, eine Zahl, die keine ist: die ganze Datei wird abgewiesen, der
-Grund steht in `mart.pflege_stand`. Der wichtigste Fall ist der Tippfehler im
-Betriebsnamen — der einzige, bei dem ein nachsichtiger Importer eine Note
+Grund steht in ~~`mart.pflege_stand`~~ `sync.pflege_import` (die Sicht führt nur
+acht Tabellen) und seit dem 23.12.2026 in der Nachtmeldung, Zeile „Handpflege".
+Betriebe werden seitdem über `lina_nr` (= `core.betrieb.lina_betrieb_id`)
+zugeordnet, der Name ist nur Rückfall: LINA benennt geschlossene Betriebe um, und
+daran fielen zwei Dateien durch (`fehlerkatalog.md`, 23.12.2026). Der wichtigste
+Fall ist der Tippfehler im Betriebsnamen — der einzige, bei dem ein nachsichtiger Importer eine Note
 **verschwinden** ließe, ohne dass irgendwo etwas rot wird.
 
 **Die Spaltennamen kommen aus dem Register in `src/pflege/tabellen.ts`, die

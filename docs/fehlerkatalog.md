@@ -6183,3 +6183,22 @@ Bestand, die Nachtmeldung führt es als „Inventuren vollständig". Test: `src/
 
 **Allgemeine Lehre.** Zulauf ist nicht Vollständigkeit. Nennt eine Quelle ihre eigene Gesamtzahl, gehört sie gegen den
 Bestand gehalten — sie stand hier in jeder Antwort seit August.
+
+## Pflegedateien abgewiesen, weil LINA Betriebe umbenennt (23.12.2026)
+
+**Symptom.** Der Hinweis „Lücken bei Umsatz (1 Betriebe)" blieb nach Lauf 242 stehen, obwohl `betrieb_schliessung.csv`
+den Brühl seit dem 22.12. mit letztem offenen Tag 30.11. führt. In `manual.betrieb_schliessung` stand weiter der 04.10.;
+der Umsatz vom 27. bis 30.11. hob die Schließung damit auf, und der Betrieb galt als operativ.
+
+**Ursache.** Die Dateien ordneten Betriebe über den exakten Namen zu. LINA hat drei geschlossene umbenannt: „Aposto
+Augsburg" → „Geschlossen Aposto Augsburg", „Wilma Wunder Recklinghausen GmbH" → „Geschlossen Wilma Wunder …", „Enchilada
+Leipzig GmbH" → „Wirtshaus am Brühl GmbH". Ein unbekannter Name weist die ganze Datei ab (Absicht), also fielen
+`betrieb_schliessung.csv` und `om_einschaetzung.csv` durch. Unsichtbar, weil die alten Werte stehen bleiben,
+`mart.pflege_stand` nur acht Tabellen führt (`betrieb_schliessung` nicht) und die Nachtmeldung die Handpflege nicht kannte.
+
+**Was es künftig verhindert.** Zuordnung über `lina_nr` = `core.betrieb.lina_betrieb_id` (141 von 141 gesetzt, eindeutig,
+gemessen 23.12.2026), der Name ist Lesehilfe (`src/pflege/tabellen.ts`). Die Prüfung `pflege` in `src/status.ts` meldet
+jede abgewiesene Datei als „Handpflege" und auch, wenn seit 48 h nichts eingelesen wurde.
+
+**Allgemeine Lehre.** Ein Name ist kein Schlüssel, auch nicht der einer Datei, die Menschen pflegen. Und eine Korrektur
+ist erst fertig, wenn der Wert in der Zieltabelle steht, nicht wenn der Commit steht.

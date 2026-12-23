@@ -34,6 +34,7 @@ const BEZEICHNUNG: Record<string, string> = {
   zulauf: 'Zulauf der Quellen',
   zulauf_marke: 'FoodNotify je Marke',
   inventuren: 'Inventuren vollständig',
+  pflege: 'Handpflege',
   schema: 'Antwortformat der Quellen',
   bwa_bruecke: 'BWA-Zuordnung',
   bwa_fortschritt: 'BWA',
